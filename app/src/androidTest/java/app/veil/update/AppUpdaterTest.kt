@@ -78,7 +78,7 @@ class AppUpdaterTest {
             val (file,candidate) = fixture(name)
             assertThrows(UpdateIntegrityFailure::class.java) { UpdateApk.verify(context,file,candidate) }
         }
-        assertThrows(UpdateIntegrityFailure::class.java) { UpdateApk.verify(context,valid,release.copy(versionCode = 4)) }
+        assertThrows(UpdateIntegrityFailure::class.java) { UpdateApk.verify(context,valid,release.copy(versionCode = release.versionCode+1)) }
         val bytes = valid.readBytes(); bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte(); valid.writeBytes(bytes)
         assertThrows(UpdateIntegrityFailure::class.java) { UpdateApk.verify(context,valid,release) }
     }
