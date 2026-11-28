@@ -1,0 +1,75 @@
+package app.veil.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import app.veil.AppState
+import app.veil.BuildConfig
+import app.veil.R
+import app.veil.core.tr
+import app.veil.update.UpdateStage
+import app.veil.update.AppUpdater
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import app.veil.ui.theme.*
+
+@Composable
+internal fun UpdateSettings(app: AppState) {
+    UpdateSettings(app.updater)
+}
+
+@Composable
+internal fun UpdateSettings(model: AppUpdater) {
+    val context = LocalContext.current
+    val c = C.c
+    var canInstall by remember { mutableStateOf(context.packageManager.canRequestPackageInstalls()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { canInstall = context.packageManager.canRequestPackageInstalls() }
+    Group {
+        ValueRow(tr(R.string.update_current_version),BuildConfig.VERSION_NAME,chevron = false,onClick = {})
+        when (model.stage) {
+            UpdateStage.CHECKING -> Row(Modifier.fillMaxWidth().padding(D.s4),verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(D.s3)) {
+                CircularProgressIndicator(Modifier.size(D.icon),color = c.accent)
+                Text(tr(R.string.update_checking),style = T.body,color = c.text)
+            }
+            UpdateStage.CURRENT -> ListRow(tr(R.string.update_up_to_date))
+            else -> model.release?.let { candidate ->
+                ValueRow(tr(R.string.update_new_version),candidate.versionName,chevron = false,onClick = {})
+                ListRow(tr(R.string.update_package_size),caption = fileSize(candidate.size))
+            }
+        }
+        model.error?.let { ListRow(tr(it),titleColor = c.danger) }
+        if (model.stage == UpdateStage.DOWNLOADING) Column(Modifier.fillMaxWidth().padding(D.s4)) {
+            Text(tr(R.string.update_progress,(model.progress*100).toInt(),fileSize(model.received),fileSize(model.release?.size ?: 0)),
+                style = T.caption,color = c.textDim)
+            Spacer(Modifier.height(D.s2))
+            LinearProgressIndicator(progress = { model.progress },modifier = Modifier.fillMaxWidth(),color = c.accent,trackColor = c.pill)
+        }
+    }
+    model.release?.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+        Group(tr(R.string.update_release_notes)) {
+            Text(notes,style = T.body,color = c.text,modifier = Modifier.padding(D.s4))
+        }
+    }
+    val busy = model.stage in listOf(UpdateStage.CHECKING,UpdateStage.DOWNLOADING)
+    Button(enabled = !model.installing,onClick = {
+        when {
+            busy -> model.cancel()
+            model.stage == UpdateStage.READY -> model.install(context)
+            model.release != null && model.stage in listOf(UpdateStage.AVAILABLE,UpdateStage.FAILED) -> model.download()
+            else -> model.check()
+        }
+    },modifier = Modifier.fillMaxWidth().padding(D.s4).heightIn(min = D.touch),shape = RoundedCornerShape(D.radiusS)) {
+        Text(tr(when {
+            busy -> R.string.ui_cancel
+            model.stage == UpdateStage.READY -> if (canInstall) R.string.update_install else R.string.update_allow_install
+            model.release != null && model.stage in listOf(UpdateStage.AVAILABLE,UpdateStage.FAILED) -> R.string.update_download
+            else -> R.string.update_check
+        }),style = T.bodyStrong)
+    }
+    if (model.stage == UpdateStage.READY) ListRow(tr(R.string.update_check),onClick = { model.check() })
+}

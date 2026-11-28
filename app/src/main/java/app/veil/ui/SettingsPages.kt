@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 
 enum class SettingsPage(@param:androidx.annotation.StringRes private val titleId: Int) {
     SEARCH(R.string.ui_search), APPEARANCE(R.string.ui_personalization), WEB(R.string.ui_web), ADBLOCK(R.string.ui_ad_blocking),
-    PRIVACY(R.string.ui_privacy_and_security), DATA(R.string.ui_cookies_and_clearing), DOWNLOAD(R.string.ui_downloads), ABOUT(R.string.ui_about), TRANSLATION(R.string.ui_page_translation), SHORTCUTS(R.string.ui_quick_search), SNIFF(R.string.ui_sniffer), ICONS(R.string.ui_app_icon)
+    PRIVACY(R.string.ui_privacy_and_security), DATA(R.string.ui_cookies_and_clearing), DOWNLOAD(R.string.ui_downloads), ABOUT(R.string.ui_about), TRANSLATION(R.string.ui_page_translation), SHORTCUTS(R.string.ui_quick_search), SNIFF(R.string.ui_sniffer), ICONS(R.string.ui_app_icon), UPDATE(R.string.update_title)
 ;
     val title: String get() = tr(titleId)
 }
@@ -97,11 +97,13 @@ fun SettingsScreen(app: AppState) {
                     }
                     SettingsPage.TRANSLATION -> TranslationSettings(app)
                     SettingsPage.SHORTCUTS -> SearchShortcutSettings(app)
+                    SettingsPage.UPDATE -> UpdateSettings(app)
                     SettingsPage.ABOUT -> Group {
                         ValueRow(tr(R.string.ui_version),BuildConfig.VERSION_NAME,chevron = false) {
                             val now = System.currentTimeMillis(); taps = if (now-lastTap < 600) taps+1 else 1; lastTap = now
                             if (taps >= 7) { taps = 0; app.vaultSetupOpen = true }
                         }
+                        ValueRow(tr(R.string.update_check),"") { app.settingsPage = SettingsPage.UPDATE; app.updater.check() }
                         ValueRow(tr(R.string.ui_open_source_components),"") { app.browser.requests += UiRequest.Message(app.browser.nextId(),tr(R.string.ui_open_source_components),
                             tr(R.string.ui_geckoview_mpl_2_0_ublock_origin_gpl_v3_easylist_adguard_and_other_fi)) { } }
                     }

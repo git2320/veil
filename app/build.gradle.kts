@@ -14,8 +14,9 @@ android {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
+        buildConfigField("String", "UPDATE_REPOSITORY", "\"xurdinge/veil\"")
         // Only arm64 is shipped: GeckoView carries ~60 MB of native code per ABI.
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -63,6 +64,20 @@ android {
         jniLibs.excludes += listOf("**/libcrashhelper.so", "**/libcrashtools.so")
     }
 }
+
+val updateFixtures = layout.buildDirectory.dir("generated/update-fixtures")
+android.sourceSets.getByName("androidTest").assets.srcDir(updateFixtures.get().asFile)
+val generateUpdateFixtures by tasks.registering(Exec::class) {
+    dependsOn("validateSigningDebug")
+    val signer = android.signingConfigs.getByName("debug").storeFile!!
+    inputs.file(rootProject.file("tools/generate_update_fixtures.py"))
+    inputs.file(project.file("build.gradle.kts"))
+    inputs.file(signer)
+    outputs.dir(updateFixtures)
+    commandLine("python",rootProject.file("tools/generate_update_fixtures.py"),"--sdk",androidComponents.sdkComponents.sdkDirectory.get().asFile,
+        "--keystore",signer,"--output",updateFixtures.get().asFile)
+}
+tasks.matching { it.name == "mergeDebugAndroidTestAssets" }.configureEach { dependsOn(generateUpdateFixtures) }
 
 dependencies {
     implementation("org.mozilla.geckoview:geckoview:160.0.20261116130455")

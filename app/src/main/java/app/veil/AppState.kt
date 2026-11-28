@@ -38,6 +38,7 @@ class AppState(context: Context) {
     val translations = app.veil.browser.PageTranslations(prefs)
     val downloads = DownloadManager(context, prefs, vault)
     val scope: CoroutineScope = MainScope()
+    val updater = app.veil.update.AppUpdater(context,scope)
     private val captures = mutableMapOf<Long,DownloadTask>()
     private val captureLock = kotlinx.coroutines.sync.Mutex()
 
@@ -58,6 +59,7 @@ class AppState(context: Context) {
     var settingsOpen by mutableStateOf(false)
     var settingsPage by mutableStateOf<app.veil.ui.SettingsPage?>(null)
     fun backSettings() {
+        if (settingsPage == app.veil.ui.SettingsPage.UPDATE) { settingsPage = app.veil.ui.SettingsPage.ABOUT; return }
         if (settingsPage == app.veil.ui.SettingsPage.TRANSLATION) settingsPage = app.veil.ui.SettingsPage.WEB
         else if (settingsPage == app.veil.ui.SettingsPage.SHORTCUTS) settingsPage = app.veil.ui.SettingsPage.SEARCH
         else if (settingsPage == app.veil.ui.SettingsPage.SNIFF) settingsPage = app.veil.ui.SettingsPage.DOWNLOAD
@@ -296,6 +298,7 @@ class AppState(context: Context) {
 
     /** Leaving via back: close everything, but keep cookies if you chose to. */
     fun exit() {
+        updater.cancel()
         translations.tab = null
         if (menuEditorOpen) closeMenuEditor(reopen = false)
         identitySettings = false; identityTab = null

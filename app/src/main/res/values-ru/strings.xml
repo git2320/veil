@@ -426,4 +426,23 @@
     <string name="ui_move_to_fixed_row">"Переместить в закреплённый ряд"</string>
     <string name="ui_add_to_page">"Добавить на страницу %1$s"</string>
     <string name="ui_move_to_page">"Переместить на страницу %1$s"</string>
+    <string name="update_title">"Обновление приложения"</string>
+    <string name="update_check">"Проверить обновления"</string>
+    <string name="update_checking">"Проверка обновлений…"</string>
+    <string name="update_current_version">"Текущая версия"</string>
+    <string name="update_new_version">"Новая версия"</string>
+    <string name="update_up_to_date">"Установлена последняя версия"</string>
+    <string name="update_package_size">"Размер загрузки"</string>
+    <string name="update_release_notes">"Что нового"</string>
+    <string name="update_download">"Скачать обновление"</string>
+    <string name="update_install">"Установить обновление"</string>
+    <string name="update_progress">"%1$s%% · %2$s / %3$s"</string>
+    <string name="update_no_release">"Обновлений пока нет"</string>
+    <string name="update_rate_limit">"Слишком много запросов. Повторите позже"</string>
+    <string name="update_requires_newer_android">"Для обновления нужна более новая версия Android"</string>
+    <string name="update_check_failed">"Не удалось проверить обновления. Повторите попытку"</string>
+    <string name="update_verification_failed">"Проверка обновления не пройдена. Скачайте заново"</string>
+    <string name="update_download_failed">"Не удалось скачать обновление. Повторите попытку"</string>
+    <string name="update_install_failed">"Не удалось открыть установщик"</string>
+    <string name="update_allow_install">"Разрешить установку обновлений"</string>
 </resources>

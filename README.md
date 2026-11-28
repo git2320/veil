@@ -26,9 +26,23 @@ release 版目前用本机的调试密钥签名，只适合自用。对外分发
 python -I tools/build_ublock.py --version 1.76.4
 ```
 
-这台机器访问不了 GitHub，所以脚本通过 jsDelivr 拉取 uBO 源码，再按 uBO 官方的 `make-firefox.sh` 流程组装。组装时额外打包了 AdGuard 中文、AdGuard 移动广告、AdGuard 应用横幅三份规则，并默认启用。恶意网址列表（urlhaus）不打包，uBO 首次更新规则时会自动下载。
+脚本通过 jsDelivr 拉取 uBO 源码，再按 uBO 官方的 `make-firefox.sh` 流程组装。组装时额外打包了 AdGuard 中文、AdGuard 移动广告、AdGuard 应用横幅三份规则，并默认启用。恶意网址列表（urlhaus）不打包，uBO 首次更新规则时会自动下载。
 
 GeckoView 每 4 周左右发布一个新版本。要拿到安全修复，需要修改 `app/build.gradle.kts` 里的版本号，然后重新打包。
+
+## 软件更新
+
+公开仓库：[xurdinge/veil](https://github.com/xurdinge/veil)。在「设置 → 关于 → 检查更新」手动检查 GitHub Releases；应用不会在启动时或后台自动检查。发现更新后可下载安装包，进度可见、可取消，下载完成后通过系统安装界面覆盖更新。首次安装需在系统中允许 Veil 安装应用。
+
+更新请求独立于网页会话，不发送网页 Cookie、浏览记录或 GitHub 凭据。APK 只暂存在缓存的 `updates` 子目录；安装前检查 SHA-256、包名、版本号及与当前安装一致的签名，拒绝损坏文件、其他签名和降级安装。
+
+发布更新时先递增 `app/build.gradle.kts` 的 `versionCode` 和 `versionName`，沿用原签名密钥，运行多语言检查、相关测试和 release 构建，提交并推送代码后执行：
+
+```bash
+python tools/publish_release.py --notes-file release-notes.md
+```
+
+脚本使用已登录的 GitHub CLI，验证 APK 的包名、版本、arm64 架构和签名，再创建对应版本的 Release，上传 `veil-arm64-v8a.apk`、`update.json` 和 `SHA256SUMS`。使用 `--draft` 可保留草稿供检查。签名密钥和 GitHub 凭据不入库。
 
 ## 隐私设计
 
@@ -40,7 +54,7 @@ GeckoView 每 4 周左右发布一个新版本。要拿到安全修复，需要�
 | 输入法 | Veil 自己的输入框（地址栏、对话框）设置了 `IME_FLAG_NO_PERSONALIZED_LEARNING`。网页里的输入框只有在隐私模式下 GeckoView 才会设置这个标志，所以保存 Cookie 时网页输入框不带它。这个标志只是建议，部分输入法不遵守。 |
 | 云备份 | `allowBackup=false`，数据提取规则排除了所有目录。 |
 | 后台 | Android 13 以上不允许系统给 Veil 截取最近任务缩略图；切到后台时，应用内会盖一层模糊遮罩。 |
-| 对外连接 | 只有你访问的网站、搜索引擎、uBO 规则更新、Mozilla 的安全数据（CRLite 证书吊销列表），以及主动使用网页翻译时的 Mozilla 语言清单和语言包。翻译正文只在设备上处理。遥测、推送、断网探测、OCSP、预取都已关闭，可在调试版的 logcat（标签 `VeilEngine`）里核对每一项。 |
+| 对外连接 | 只有你访问的网站、搜索引擎、uBO 规则更新、Mozilla 的安全数据（CRLite 证书吊销列表）、主动使用网页翻译时的 Mozilla 语言清单和语言包，以及主动检查或下载更新时的 GitHub Releases。翻译正文只在设备上处理。遥测、推送、断网探测、OCSP、预取都已关闭，可在调试版的 logcat（标签 `VeilEngine`）里核对每一项。 |
 | 网页权限 | 每次都询问，不记住授权。通知、持久存储等用不到的权限一律拒绝。 |
 
 ## 扫码与图片识别
@@ -115,14 +129,3 @@ GeckoView 每 4 周左右发布一个新版本。要拿到安全修复，需要�
 - **加密**：数据用 AES-256-GCM 加密。数据密钥由两层密钥包裹，一层来自暗号经 Argon2id（64 MiB，2 轮）派生的密钥，另一层是 Android Keystore 里不可导出的硬件密钥。所以文件被拷走后，在别的设备上无法暴力破解。数据文件按 16 KiB 填充，文件大小不会暴露条目数量。
 - **隔离**：私密空间打开的标签页使用独立的 Cookie 容器。离开 Veil 时会自动锁定，并关闭这些标签页、清除它们的数据。
 - **风险**：暗号打错时，这段文字会被当成普通搜索词发给搜索引擎。请选一个你平时绝不会搜索的词。
-
-## 目录
-
-```
-app/src/main/java/app/veil/
-  core/      Engine（GeckoRuntime 与隐私设置）、Prefs、Search、Bookmarks
-  browser/   Browser（标签页与 Gecko 回调）、Prompts、Permissions、Downloads、ErrorPage
-  vault/     Vault、VaultCrypto
-  ui/        各界面；ui/theme/Theme.kt 是唯一的尺寸、颜色、字号来源
-tools/       build_ublock.py（组装 uBO）、emu.sh（模拟器测试辅助）
-```

@@ -426,4 +426,23 @@
     <string name="ui_move_to_fixed_row">"固定行へ移動"</string>
     <string name="ui_add_to_page">"%1$s ページに追加"</string>
     <string name="ui_move_to_page">"%1$s ページへ移動"</string>
+    <string name="update_title">"ソフトウェア更新"</string>
+    <string name="update_check">"更新を確認"</string>
+    <string name="update_checking">"更新を確認中…"</string>
+    <string name="update_current_version">"現在のバージョン"</string>
+    <string name="update_new_version">"新しいバージョン"</string>
+    <string name="update_up_to_date">"最新バージョンです"</string>
+    <string name="update_package_size">"ダウンロードサイズ"</string>
+    <string name="update_release_notes">"更新内容"</string>
+    <string name="update_download">"更新をダウンロード"</string>
+    <string name="update_install">"更新をインストール"</string>
+    <string name="update_progress">"%1$s%% · %2$s / %3$s"</string>
+    <string name="update_no_release">"公開された更新はまだありません"</string>
+    <string name="update_rate_limit">"リクエストが多すぎます。後で再試行してください"</string>
+    <string name="update_requires_newer_android">"この更新には新しい Android が必要です"</string>
+    <string name="update_check_failed">"更新を確認できません。再試行してください"</string>
+    <string name="update_verification_failed">"更新の検証に失敗しました。再ダウンロードしてください"</string>
+    <string name="update_download_failed">"更新のダウンロードに失敗しました。再試行してください"</string>
+    <string name="update_install_failed">"インストーラーを開けません"</string>
+    <string name="update_allow_install">"更新のインストールを許可"</string>
 </resources>

@@ -433,4 +433,23 @@
     <string name="ui_move_to_fixed_row">"Move to fixed row"</string>
     <string name="ui_add_to_page">"Add to page %1$s"</string>
     <string name="ui_move_to_page">"Move to page %1$s"</string>
+    <string name="update_title">"Software update"</string>
+    <string name="update_check">"Check for updates"</string>
+    <string name="update_checking">"Checking for updates…"</string>
+    <string name="update_current_version">"Current version"</string>
+    <string name="update_new_version">"New version"</string>
+    <string name="update_up_to_date">"You are up to date"</string>
+    <string name="update_package_size">"Download size"</string>
+    <string name="update_release_notes">"What’s new"</string>
+    <string name="update_download">"Download update"</string>
+    <string name="update_install">"Install update"</string>
+    <string name="update_progress">"%1$s%% · %2$s / %3$s"</string>
+    <string name="update_no_release">"No update has been published yet"</string>
+    <string name="update_rate_limit">"Too many requests. Try again later"</string>
+    <string name="update_requires_newer_android">"This update requires a newer Android version"</string>
+    <string name="update_check_failed">"Could not check for updates. Try again"</string>
+    <string name="update_verification_failed">"Update verification failed. Download it again"</string>
+    <string name="update_download_failed">"Update download failed. Try again"</string>
+    <string name="update_install_failed">"Could not open the installer"</string>
+    <string name="update_allow_install">"Allow update installation"</string>
 </resources>
