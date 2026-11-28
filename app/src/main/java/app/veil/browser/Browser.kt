@@ -1,0 +1,574 @@
+package app.veil.browser
+
+import app.veil.R
+import app.veil.core.tr
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import app.veil.core.Engine
+import app.veil.core.Prefs
+import org.mozilla.geckoview.AllowOrDeny
+import org.mozilla.geckoview.GeckoResult
+import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoSessionSettings
+import org.mozilla.geckoview.GeckoView
+import org.mozilla.geckoview.MediaSession
+import org.mozilla.geckoview.WebExtension
+import org.mozilla.geckoview.WebRequestError
+import org.mozilla.geckoview.WebResponse
+
+/**
+ * Tabs and everything Gecko asks of the embedder. Every session runs in private mode, so
+ * history, cache and cookies stay in memory and vanish with the process.
+ */
+class Browser(private val context: Context, val prefs: Prefs) {
+    var host: Host? = null
+    var onDownload: ((Tab, WebResponse) -> Unit)? = null
+    var onCapture: ((Tab,org.json.JSONObject,(org.json.JSONObject) -> Unit) -> Unit)? = null
+
+    val tabs = mutableStateListOf<Tab>()
+    var currentId by mutableStateOf<Long?>(null)
+        private set
+    val current: Tab? get() = tabs.firstOrNull { it.id == currentId }
+
+    /** Page is in DOM fullscreen (usually a video). */
+    var fullscreen by mutableStateOf(false)
+        private set
+    /** Requested orientation while a fullscreen video plays, or null. */
+    var videoOrientation by mutableStateOf<Int?>(null)
+        private set
+
+    val requests = mutableStateListOf<UiRequest>()
+
+    /** uBO's popup panel, shown in a sheet. */
+    var popup by mutableStateOf<GeckoSession?>(null)
+        private set
+    private var defaultUboAction: WebExtension.Action? = null
+
+    private var view: GeckoView? = null
+    private var nextTabId = 1L
+    private var nextReqId = 1L
+    private val main = Handler(Looper.getMainLooper())
+
+    init {
+        Engine.onHelper { ext ->
+            Engine.updateBrowserIdentity(prefs)
+            tabs.forEach { it.images.attach(it.session, ext); it.sniffer.attach(it.session, ext); it.identityBridge.attach(it.session, ext) }
+        }
+        Engine.onUblock { ext ->
+            wireGlobalExtension(ext)
+            tabs.forEach { wireExtension(it, ext) }
+        }
+    }
+
+    // ---- view & tabs --------------------------------------------------------------------
+
+    fun attach(v: GeckoView) {
+        view = v
+        current?.let { show(it) }
+    }
+
+    fun detach(v: GeckoView) {
+        if (view === v) {
+            v.releaseSession()
+            view = null
+        }
+    }
+
+    private fun show(tab: Tab) {
+        val v = view ?: return
+        if (v.session !== tab.session) {
+            v.releaseSession()
+            v.setSession(tab.session)
+        }
+    }
+
+    private var goAt = 0L
+
+    /** Debug timing: when the address bar's Go was pressed. */
+    fun markGo(at: Long) {
+        goAt = at
+    }
+
+    private fun perf(what: String) {
+        if (app.veil.BuildConfig.DEBUG && goAt > 0) {
+            android.util.Log.d("VeilPerf", "$what ${android.os.SystemClock.elapsedRealtime() - goAt} ms")
+        }
+    }
+
+    /** Snapshot of the visible page, for the background blur. */
+    fun capture() = view?.capturePixels()
+
+    fun newTab(
+        url: String? = null,
+        vault: Boolean = false,
+        parent: Tab? = null,
+        select: Boolean = true,
+        open: Boolean = true,
+    ): Tab {
+        val settings = GeckoSessionSettings.Builder()
+            // Normal tabs keep cookies when you allow it. History is never recorded either way:
+            // Veil installs no HistoryDelegate. Private-space tabs always stay in memory.
+            .usePrivateMode(vault || !prefs.keepCookies)
+            .useTrackingProtection(true)
+            .apply { if (vault) contextId(VAULT_CONTEXT) }
+            .build()
+        val session = GeckoSession(settings)
+        val tab = Tab(nextTabId++, session, vault, parent?.id)
+        tab.sniffer.setDefaultDepth(app.veil.core.SniffDepth.from(prefs.sniffDepth),url.orEmpty())
+        tab.sniffer.setDefaultEnabled(prefs.sniffEnabled)
+        tab.sniffer.onCapture = { message,reply -> onCapture?.invoke(tab,message,reply) }
+        applyIdentity(tab, url.orEmpty())
+        wire(tab)
+        Engine.helper?.let { tab.images.attach(session, it); tab.sniffer.attach(session, it); tab.identityBridge.attach(session, it) }
+        Engine.ublock?.let { wireExtension(tab, it) }
+        if (open) session.open(Engine.runtime)
+        if (!vault && !prefs.keepCookies) Engine.seedPrivateCookies()
+        val at = parent?.let { tabs.indexOf(it) + 1 }?.takeIf { it > 0 } ?: tabs.size
+        tabs.add(at, tab)
+        if (url != null) {
+            tab.home = false
+            tab.covering = true
+            tab.url = url
+            tab.loading = true
+            session.loadUri(url)
+        }
+        if (select) select(tab)
+        return tab
+    }
+
+    /**
+     * Home button: replaces the tab with a fresh one, so the old page is gone for good
+     * (no back history; its video and sound stop).
+     */
+    fun goHome(tab: Tab) {
+        val idx = tabs.indexOf(tab)
+        if (idx < 0) return
+        val fresh = newTab(select = false)
+        tabs.remove(fresh)
+        tabs.add(idx, fresh)
+        select(fresh)
+        close(tab)
+    }
+
+    fun select(tab: Tab) {
+        if (tab !in tabs) return
+        currentId = tab.id
+        tabs.forEach {
+            if (it !== tab) {
+                it.session.setActive(false)
+                Engine.runtime.webExtensionController.setTabActive(it.session, false)
+            }
+        }
+        tab.session.setActive(true)
+        // Tells extensions (uBO) which tab is current; its popup acts on this tab.
+        Engine.runtime.webExtensionController.setTabActive(tab.session, true)
+        show(tab)
+    }
+
+    fun close(tab: Tab, keepHome: Boolean = true) {
+        val idx = tabs.indexOf(tab)
+        if (idx < 0) return
+        tabs.removeAt(idx)
+        requests.removeAll { it is UiRequest.Context && it.tab === tab }
+        if (currentId == tab.id) {
+            if (fullscreen) fullscreen = false
+            videoOrientation = null
+            val next = tabs.firstOrNull { it.id == tab.parentId } ?: tabs.getOrNull(idx - 1) ?: tabs.getOrNull(idx)
+            if (view?.session === tab.session) view?.releaseSession()
+            if (next != null) select(next) else currentId = null
+        }
+        tab.session.close()
+        tab.images.close()
+        tab.sniffer.close()
+        tab.identityBridge.close()
+        if (keepHome) ensureTab()
+    }
+
+    fun closeAll(keepHome: Boolean = true) {
+        tabs.toList().forEach { close(it,keepHome) }
+        closePopup()
+    }
+
+    /**
+     * Keeps one tab open at all times. A fresh Gecko session needs about a second to set itself
+     * up (it loads about:blank first); a home tab that already exists makes the first search
+     * start loading immediately.
+     */
+    fun ensureTab() {
+        if (tabs.isEmpty() && Engine.isReady) newTab()
+    }
+
+    /** Closes the private-space tabs and drops their cookie container. */
+    fun closeVaultTabs() {
+        tabs.filter { it.vault }.forEach { close(it) }
+        Engine.runtime.storageController.clearDataForSessionContext(VAULT_CONTEXT)
+    }
+
+    /** Opens a URL in the current tab, or in a new one when on the empty home page. */
+    fun open(url: String, vault: Boolean = false) {
+        val tab = current
+        if (tab == null || tab.vault != vault) {
+            newTab(url, vault = vault)
+        } else {
+            if (tab.home) tab.covering = true
+            tab.home = false
+            tab.url = url
+            tab.loading = true
+            applyIdentity(tab, url)
+            tab.session.loadUri(url)
+        }
+    }
+
+    /** Back press. Returns false when there is nothing left to go back to. */
+    fun back(): Boolean {
+        val tab = current ?: return false
+        if (fullscreen) {
+            tab.session.exitFullScreen()
+            return true
+        }
+        if (tab.canBack && !tab.home) {
+            tab.session.goBack()
+            return true
+        }
+        // The last, empty tab: nothing to go back to (the caller then offers to exit).
+        if (tab.home && tabs.size == 1) return false
+        close(tab)
+        return true
+    }
+
+    fun setDesktop(tab: Tab, on: Boolean) {
+        setIdentity(tab, AgentChoice(if (on) "firefox_windows" else "default"))
+    }
+
+    fun applyIdentity(tab: Tab, url: String) {
+        val host = BrowserIdentity.host(url)
+        val choice = tab.identityOverrides[host] ?: (if (!tab.vault) BrowserIdentity.remembered(prefs, host) else null) ?: BrowserIdentity.global(prefs)
+        tab.identity = choice; tab.desktop = choice.isDesktop
+        tab.session.settings.userAgentOverride = choice.userAgent
+        tab.session.settings.userAgentMode = if (choice.isDesktop) GeckoSessionSettings.USER_AGENT_MODE_DESKTOP else GeckoSessionSettings.USER_AGENT_MODE_MOBILE
+        tab.session.settings.viewportMode = if (choice.isDesktop) GeckoSessionSettings.VIEWPORT_MODE_DESKTOP else GeckoSessionSettings.VIEWPORT_MODE_MOBILE
+        tab.identityBridge.update()
+    }
+
+    fun setIdentity(tab: Tab, choice: AgentChoice, remember: Boolean = false) {
+        require(choice.valid())
+        val host = BrowserIdentity.host(tab.url)
+        if (host.isBlank()) return
+        tab.identityOverrides[host] = choice
+        if (remember && !tab.vault) BrowserIdentity.remember(prefs, host, choice)
+        Engine.updateBrowserIdentity(prefs)
+        applyIdentity(tab, tab.url)
+        val address = tab.url
+        tab.identityBridge.update { if (tab in tabs && tab.url == address) tab.session.reload() }
+    }
+
+    fun setGlobalIdentity(choice: AgentChoice) {
+        require(choice.valid())
+        prefs.browserIdentity = choice.json().toString()
+        Engine.updateBrowserIdentity(prefs)
+        tabs.forEach { applyIdentity(it, it.url) }
+        current?.takeIf { !it.home }?.let { tab -> tab.identityBridge.update { if (tab in tabs) tab.session.reload() } }
+    }
+
+    // ---- uBO -----------------------------------------------------------------------------
+
+    fun openUboPanel(): Boolean {
+        val action = current?.uboAction ?: defaultUboAction ?: return false
+        action.click()
+        return true
+    }
+
+    fun openUboDashboard() {
+        val url = Engine.ublock?.metaData?.optionsPageUrl ?: return
+        newTab(url)
+    }
+
+    fun closePopup() {
+        popup?.close()
+        popup = null
+    }
+
+    private fun popupSession(): GeckoResult<GeckoSession> {
+        closePopup()
+        val s = GeckoSession(GeckoSessionSettings.Builder().usePrivateMode(true).build())
+        s.contentDelegate = object : GeckoSession.ContentDelegate {
+            override fun onCloseRequest(session: GeckoSession) = closePopup()
+        }
+        s.open(Engine.runtime)
+        popup = s
+        return GeckoResult.fromValue(s)
+    }
+
+    /** uBO's toolbar button. [onAction] receives the action for its tab (null = default). */
+    private inner class UboActions(private val onAction: (WebExtension.Action) -> Unit) : WebExtension.ActionDelegate {
+        override fun onBrowserAction(extension: WebExtension, session: GeckoSession?, action: WebExtension.Action) =
+            onAction(action)
+
+        override fun onOpenPopup(extension: WebExtension, action: WebExtension.Action) = popupSession()
+
+        override fun onTogglePopup(extension: WebExtension, action: WebExtension.Action): GeckoResult<GeckoSession>? {
+            if (popup != null) {
+                closePopup()
+                return null
+            }
+            return popupSession()
+        }
+    }
+
+    private fun wireGlobalExtension(ext: WebExtension) {
+        ext.setActionDelegate(UboActions { defaultUboAction = it })
+        ext.setTabDelegate(object : WebExtension.TabDelegate {
+            override fun onNewTab(source: WebExtension, createDetails: WebExtension.CreateTabDetails): GeckoResult<GeckoSession> {
+                val parent = current
+                val tab = newTab(parent = parent, select = createDetails.active != false, open = false)
+                tab.home = false
+                tab.covering = true
+                return GeckoResult.fromValue(tab.session)
+            }
+
+            override fun onOpenOptionsPage(source: WebExtension) {
+                source.metaData.optionsPageUrl?.let { newTab(it) }
+            }
+        })
+    }
+
+    private fun wireExtension(tab: Tab, ext: WebExtension) {
+        val c = tab.session.webExtensionController
+        c.setActionDelegate(ext, UboActions { tab.uboAction = it })
+        // Lets uBO close pop-unders and switch tabs.
+        c.setTabDelegate(ext, object : WebExtension.SessionTabDelegate {
+            override fun onCloseTab(source: WebExtension?, session: GeckoSession): GeckoResult<AllowOrDeny> {
+                tabs.of(session)?.let { close(it) }
+                return GeckoResult.allow()
+            }
+
+            override fun onUpdateTab(
+                extension: WebExtension,
+                session: GeckoSession,
+                details: WebExtension.UpdateTabDetails,
+            ): GeckoResult<AllowOrDeny> {
+                if (details.active == true) tabs.of(session)?.let { select(it) }
+                return GeckoResult.allow()
+            }
+        })
+    }
+
+    // ---- delegates -----------------------------------------------------------------------
+
+    private fun wire(tab: Tab) {
+        val s = tab.session
+        s.navigationDelegate = Navigation(tab)
+        s.progressDelegate = Progress(tab)
+        s.contentDelegate = Content(tab)
+        s.promptDelegate = Prompts(this, tab)
+        s.permissionDelegate = Permissions(this, tab)
+        s.mediaSessionDelegate = object : MediaSession.Delegate {
+            override fun onFullscreen(
+                session: GeckoSession,
+                mediaSession: MediaSession,
+                enabled: Boolean,
+                meta: MediaSession.ElementMetadata?,
+            ) {
+                if (currentId != tab.id) return
+                videoOrientation = when {
+                    !enabled || meta == null -> null
+                    meta.width >= meta.height -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                }
+            }
+        }
+    }
+
+    private inner class Navigation(private val tab: Tab) : GeckoSession.NavigationDelegate {
+        override fun onLocationChange(
+            session: GeckoSession,
+            url: String?,
+            perms: MutableList<GeckoSession.PermissionDelegate.ContentPermission>,
+            hasUserGesture: Boolean,
+        ) {
+            // The initial about:blank of a fresh session is not worth showing in the address bar.
+            if (url == "about:blank" && tab.covering) return
+            tab.url = url.orEmpty()
+            applyIdentity(tab, tab.url)
+            if (url != null && url != "about:blank") tab.home = false
+        }
+
+        override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
+            tab.canBack = canGoBack
+        }
+
+        override fun onCanGoForward(session: GeckoSession, canGoForward: Boolean) {
+            tab.canForward = canGoForward
+        }
+
+        override fun onLoadRequest(session: GeckoSession, request: GeckoSession.NavigationDelegate.LoadRequest): GeckoResult<AllowOrDeny>? {
+            // Ad landing pages some sites push the whole tab to (see the helper extension).
+            if (prefs.adblock && AD_REDIRECT.containsMatchIn(request.uri)) return GeckoResult.deny()
+            val scheme = request.uri.substringBefore(':', "").lowercase()
+            if (scheme in WEB_SCHEMES) { applyIdentity(tab, request.uri); return null }
+            // Another app. Never without a tap: click-jacking redirects to app stores are common.
+            if (request.hasUserGesture || request.isDirectNavigation) askExternal(tab, request.uri)
+            return GeckoResult.deny()
+        }
+
+        override fun onSubframeLoadRequest(session: GeckoSession, request: GeckoSession.NavigationDelegate.LoadRequest): GeckoResult<AllowOrDeny>? {
+            val scheme = request.uri.substringBefore(':', "").lowercase()
+            return if (scheme in WEB_SCHEMES) null else GeckoResult.deny()
+        }
+
+        override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession> {
+            val child = newTab(vault = tab.vault, parent = tab, open = false)
+            child.home = false
+            child.covering = true
+            return GeckoResult.fromValue(child.session)
+        }
+
+        override fun onLoadError(session: GeckoSession, uri: String?, error: WebRequestError): GeckoResult<String> =
+            GeckoResult.fromValue(ErrorPage.uri(context, error, uri, prefs.httpsStrict))
+    }
+
+    private inner class Progress(private val tab: Tab) : GeckoSession.ProgressDelegate {
+        private var initialBlank = false
+        override fun onPageStart(session: GeckoSession, url: String) {
+            initialBlank = url == "about:blank" && tab.url != "about:blank"
+            if (initialBlank) return
+            tab.translation.reset(url)
+            perf("pageStart $url")
+            tab.loading = true
+            tab.progress = 5
+        }
+
+        override fun onPageStop(session: GeckoSession, success: Boolean) {
+            if (initialBlank) { initialBlank = false; return }
+            tab.loading = false
+            tab.progress = 100
+            tab.covering = false
+            perf("pageStop")
+            goAt = 0
+        }
+
+        override fun onProgressChange(session: GeckoSession, progress: Int) {
+            tab.progress = progress
+        }
+
+        override fun onSecurityChange(session: GeckoSession, securityInfo: GeckoSession.ProgressDelegate.SecurityInformation) {
+            tab.secure = securityInfo.isSecure
+        }
+    }
+
+    private inner class Content(private val tab: Tab) : GeckoSession.ContentDelegate {
+        override fun onTitleChange(session: GeckoSession, title: String?) {
+            tab.title = title.orEmpty()
+        }
+
+        override fun onFullScreen(session: GeckoSession, fullScreen: Boolean) {
+            if (currentId == tab.id) {
+                fullscreen = fullScreen
+                if (!fullScreen) videoOrientation = null
+            }
+        }
+
+        override fun onCloseRequest(session: GeckoSession) = close(tab)
+
+        override fun onContextMenu(session: GeckoSession, screenX: Int, screenY: Int, element: GeckoSession.ContentDelegate.ContextElement) {
+            val image = element.srcUri.takeIf { element.type == GeckoSession.ContentDelegate.ContextElement.TYPE_IMAGE }
+            val media = element.type == GeckoSession.ContentDelegate.ContextElement.TYPE_VIDEO ||
+                element.type == GeckoSession.ContentDelegate.ContextElement.TYPE_AUDIO
+            if (element.linkUri == null && image == null) return
+            requests += UiRequest.Context(nextId(), tab, element.linkUri, element.linkText, image, media)
+        }
+
+        override fun onExternalResponse(session: GeckoSession, response: WebResponse) {
+            askDownload(tab, response)
+        }
+
+        override fun onFirstContentfulPaint(session: GeckoSession) {
+            perf("firstPaint")
+            tab.covering = false
+        }
+
+        override fun onCrash(session: GeckoSession) = recover()
+        override fun onKill(session: GeckoSession) = recover()
+
+        private fun recover() {
+            val s = tab.session
+            if (!s.isOpen) s.open(Engine.runtime)
+            if (tab.url.isNotBlank() && !tab.home) s.loadUri(tab.url)
+        }
+    }
+
+    // ---- helpers used by delegates --------------------------------------------------------
+
+    fun nextId() = nextReqId++
+
+    internal fun contextForFiles(): Context = context
+
+    internal fun post(block: () -> Unit) {
+        main.post(block)
+    }
+
+    private fun askExternal(tab: Tab, uri: String) {
+        val intent = runCatching {
+            if (uri.startsWith("intent:", ignoreCase = true)) Intent.parseUri(uri, Intent.URI_INTENT_SCHEME)
+            else Intent(Intent.ACTION_VIEW, Uri.parse(uri))
+        }.getOrNull() ?: return
+        // Only let pages reach exported, browsable activities.
+        intent.addCategory(Intent.CATEGORY_BROWSABLE)
+        intent.component = null
+        intent.selector = null
+        val fallback = intent.getStringExtra("browser_fallback_url")
+            ?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+        val target = intent.`package` ?: intent.scheme ?: tr(R.string.ui_external_app)
+        requests += UiRequest.Message(
+            id = nextId(),
+            title = tr(R.string.ui_open_an_external_app),
+            message = tr(R.string.ui_wants_to_open ,(tab.host).toString(), (target).toString()),
+            confirm = tr(R.string.ui_open),
+            cancel = tr(R.string.ui_cancel),
+        ) { ok ->
+            if (ok) {
+                val launched = host?.openExternal(intent) == true
+                if (!launched) {
+                    if (fallback != null) tab.session.loadUri(fallback) else host?.toast(tr(R.string.ui_no_app_can_open_this))
+                }
+            }
+        }
+    }
+
+    private fun askDownload(tab: Tab, response: WebResponse) {
+        val name = Downloads.fileName(response)
+        requests += UiRequest.Message(
+            id = nextId(),
+            title = tr(R.string.ui_download_file),
+            message = name,
+            confirm = tr(R.string.ui_download_action),
+            cancel = tr(R.string.ui_cancel),
+        ) { ok ->
+            if (!ok) {
+                runCatching { response.body?.close() }
+                return@Message
+            }
+            val receive = onDownload
+            if (receive != null) receive(tab, response) else runCatching { response.body?.close() }
+        }
+    }
+
+    companion object {
+        const val VAULT_CONTEXT = "veil-v"
+        private val AD_REDIRECT = Regex(
+            "^https://([a-z0-9]{9,10}\\.com/(a\\?akey=[^&]+&wkey=|back_flow\\?wkey=)" +
+                "|[0-9a-z]{4,20}\\.[0-9a-z]{5,10}\\.com:\\d{4,5}/(cc/\\d{3,6}|tg\\.htm\\?channel=))",
+        )
+        private val WEB_SCHEMES = setOf(
+            "http", "https", "about", "data", "blob", "javascript", "moz-extension", "resource", "view-source", "",
+        )
+    }
+}

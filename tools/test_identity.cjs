@@ -1,0 +1,35 @@
+const fs = require("node:fs");
+const vm = require("node:vm");
+const assert = require("node:assert/strict");
+const listeners = {};
+const event = name => ({addListener:fn => {listeners[name]=fn;},removeListener:fn => {if(listeners[name]===fn) delete listeners[name];}});
+const handlers = {};
+const browser = {webRequest:{onBeforeRequest:event("request"),onBeforeSendHeaders:event("headers")},runtime:{onConnect:event("connect")},tabs:{onRemoved:event("close")}};
+vm.runInNewContext(fs.readFileSync("app/src/main/assets/extensions/veil/identity-background.js","utf8"),{browser,handlers,URL});
+const navigation = (id,url,incognito=false) => listeners.request?.({tabId:id,type:"main_frame",url,incognito});
+const headers = (id,incognito=false) => listeners.headers?.({tabId:id,incognito,requestHeaders:[{name:"User-Agent",value:"Mozilla/5.0 Chrome/142.0.0.0 Safari/537.36"}]})?.requestHeaders || [];
+const header = (id,key,privateTab=false) => headers(id,privateTab).find(h=>h.name===key)?.value;
+function port(id) {
+  const client={name:"veilIdentityPage",sender:{tab:{id},frameId:0},messages:[],postMessage(msg){this.messages.push(msg);},onMessage:{addListener(fn){client.receive=fn;}}};
+  listeners.connect(client); return client;
+}
+handlers.identitySettings({defaultChoice:{id:"default"},sites:{}});
+assert.equal(listeners.headers,undefined,"default mode adds no per-request compatibility listener");
+handlers.identitySettings({defaultChoice:{id:"chrome_android",enhanced:true},sites:{"remembered.test":{id:"chrome_windows",enhanced:true}}});
+navigation(1,"https://normal.test/page");
+assert.equal(header(1,"Sec-CH-UA-Mobile"),"?1","global hints apply to the first navigation");
+assert.equal(header(-1,"Sec-CH-UA-Mobile"),undefined,"anonymous previews retain their captured identity");
+navigation(2,"https://remembered.test/page");
+assert.equal(header(2,"Sec-CH-UA-Platform"),'"Windows"');
+navigation(3,"https://remembered.test/page",true);
+assert.equal(header(3,"Sec-CH-UA-Platform",true),'"Android"',"private containers do not inherit saved site traces");
+const local=port(1);
+local.receive({id:"chrome_windows",enhanced:true,host:"normal.test",token:7});
+assert.equal(header(1,"Sec-CH-UA-Mobile"),"?0");
+assert.equal(local.messages[0].ack,7,"reload waits until request hints are configured");
+local.receive({id:"chrome_windows",enhanced:false,host:"normal.test"});
+assert.equal(header(1,"Sec-CH-UA-Mobile"),undefined,"a tab can disable enhancement even with an enhanced global default");
+handlers.identitySettings({defaultChoice:{id:"default"},sites:{}});
+listeners.close(1);listeners.close(2);listeners.close(3);
+assert.equal(listeners.headers,undefined);
+console.log("Identity defaults, initial headers, tab overrides, private isolation and listener lifetime checks passed.");

@@ -1,0 +1,320 @@
+package app.veil.ui
+
+import app.veil.R
+import app.veil.core.tr
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import app.veil.AppState
+import app.veil.browser.Tab
+import app.veil.ui.theme.C
+import app.veil.ui.theme.D
+import app.veil.ui.theme.T
+import org.mozilla.geckoview.GeckoView
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun BrowserScreen(app: AppState, onExit: () -> Unit) {
+    val c = C.c
+    val b = app.browser
+    val tab = b.current
+    val showHome = tab == null || tab.home || tab.covering
+    val imeVisible = WindowInsets.isImeVisible
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(app.downloads.notice?.id) {
+        val task = app.downloads.notice ?: return@LaunchedEffect
+        if (snackbar.showSnackbar(tr(R.string.ui_added_to_downloads), tr(R.string.ui_view), duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) app.openDownloads(task.vault)
+        if (app.downloads.notice === task) app.downloads.notice = null
+    }
+    // The keyboard of the address editor must not resize the web page underneath (Gecko would
+    // re-layout the page on every animation frame). Only a keyboard opened by the page itself
+    // shrinks the page; the flag flips back once the editor's keyboard is fully gone.
+    var pageOwnsIme by remember { mutableStateOf(true) }
+    val exportProgress = app.downloads.exports.progress
+    LaunchedEffect(app.editing, imeVisible) {
+        if (app.editing) pageOwnsIme = false else if (!imeVisible) pageOwnsIme = true
+    }
+
+    Box(Modifier.fillMaxSize().background(c.bg)) {
+        Box(Modifier.fillMaxSize().padding(top = if (exportProgress != null) D.touch + D.s1 else 0.dp)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .then(if (b.fullscreen) Modifier else Modifier.statusBarsPadding())
+                .then(if (pageOwnsIme) Modifier.imePadding() else Modifier),
+        ) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                GeckoHost(app)
+                if (showHome) HomePage(app)
+            }
+            if (!b.fullscreen && !(imeVisible && pageOwnsIme)) {
+                Column(Modifier.background(c.surface).navigationBarsPadding()) {
+                    TranslationBar(app,tab)
+                    ProgressLine(tab)
+                    BottomBar(app, tab)
+                }
+            }
+        }
+
+        if (app.editing) AddressEditor(app)
+        if (app.tabsOpen) TabsSheet(app)
+        if (app.menuOpen) MenuSheet(app)
+        if (app.sniffOpen) SniffSheet(app)
+        if (b.popup != null) UboPanel(app)
+        AnimatedVisibility(app.vaultOpen, enter = fadeIn(), exit = fadeOut()) { VaultScreen(app) }
+        if (app.vaultSetupOpen) VaultSetupSheet(app)
+        if (app.downloadsOpen) DownloadsScreen(app)
+        AnimatedVisibility(app.settingsOpen, enter = fadeIn(), exit = fadeOut()) { SettingsScreen(app) }
+        if (app.identitySettings || app.identityTab != null) IdentitySheet(app, app.identityTab)
+        if (app.menuEditorOpen) MenuEditorScreen(app)
+        app.translations.tab?.takeIf { it in b.tabs }?.let { TranslationPanel(app,it) }
+        b.requests.firstOrNull()?.let { RequestDialog(app, it) }
+        if (app.unlocking) Box(Modifier.fillMaxSize().background(c.bg), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = c.textDim, strokeWidth = 2.dp, modifier = Modifier.size(D.icon))
+        }
+        app.scan?.let { request -> androidx.compose.runtime.key(request) { ScannerScreen(app, request) } }
+        app.previewTask?.let { task -> androidx.compose.runtime.key(task.id) { PreviewScreen(app, task) } }
+        app.previewResource?.let { request -> androidx.compose.runtime.key(request.id) { ResourcePreviewScreen(app, request) } }
+        SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = D.bar))
+        }
+        exportProgress?.let { progress ->
+            Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().background(c.surface).statusBarsPadding()) {
+                Row(Modifier.fillMaxWidth().height(D.touch).padding(horizontal = D.s4), verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr(R.string.ui_exporting), style = T.caption, color = c.text, modifier = Modifier.weight(1f))
+                    Text("${(progress * 100).toInt()}%", style = T.caption, color = c.textDim)
+                }
+                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(D.s1), color = c.accent, trackColor = c.pill)
+            }
+        }
+        if (app.shield) Shield(app)
+    }
+
+    // Back: close overlays first, then page history, then the tab; on the empty home page,
+    // a second back within 2 s exits and wipes everything.
+    var lastBack by remember { mutableLongStateOf(0L) }
+    BackHandler(enabled = true) {
+        when {
+            app.menuEditorOpen -> app.closeMenuEditor()
+            app.previewing -> app.closePreview()
+            app.settingsOpen && app.settingsPage != null -> app.backSettings()
+            app.downloadsOpen -> app.downloadsOpen = false
+            app.sniffOpen -> app.sniffOpen = false
+            app.scan != null -> app.closeScan()
+            app.vaultSetupOpen -> app.vaultSetupOpen = false
+            app.editing -> app.editing = false
+            app.menuOpen -> app.menuOpen = false
+            app.tabsOpen -> app.tabsOpen = false
+            b.popup != null -> b.closePopup()
+            app.settingsOpen -> app.settingsOpen = false
+            app.vaultOpen -> app.vaultOpen = false
+            b.back() -> Unit
+            else -> {
+                val now = System.currentTimeMillis()
+                if (now - lastBack < 2000) onExit() else {
+                    lastBack = now
+                    b.host?.toast(if (app.prefs.keepCookies) tr(R.string.ui_press_back_again_to_exit) else tr(R.string.ui_press_back_again_to_exit_and_clear_all_browsing_data))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GeckoHost(app: AppState) {
+    val bg = C.c.bg.toArgb()
+    val b = app.browser
+    AndroidView(
+        modifier = Modifier.fillMaxSize(),
+        factory = { ctx ->
+            GeckoView(ctx).apply {
+                // No Android autofill: it slows typing and hands form contents to the autofill app.
+                setAutofillEnabled(false)
+                coverUntilFirstPaint(bg)
+                b.attach(this)
+            }
+        },
+        // No update block: calling coverUntilFirstPaint again after a theme change would hide an
+        // already painted page behind a solid cover until the next page load.
+
+        onRelease = { b.detach(it) },
+    )
+}
+
+@Composable
+private fun ProgressLine(tab: Tab?) {
+    val c = C.c
+    Box(Modifier.fillMaxWidth().height(2.dp)) {
+        if (tab != null && tab.loading && !tab.home) {
+            Box(
+                Modifier
+                    .fillMaxWidth(tab.progress.coerceIn(5, 100) / 100f)
+                    .height(2.dp)
+                    .background(c.accent),
+            )
+        } else {
+            Box(Modifier.fillMaxWidth().height(D.hairline).background(c.line))
+        }
+    }
+}
+
+@Composable
+private fun BottomBar(app: AppState, tab: Tab?) {
+    val c = C.c
+    val onPage = tab != null && !tab.home
+    Row(
+        Modifier.fillMaxWidth().height(D.bar).padding(horizontal = D.s2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Address pill. 8dp side margin + 48dp buttons keep everything on the 4dp grid.
+        Row(
+            Modifier
+                .weight(1f)
+                .height(D.pill)
+                .clip(RoundedCornerShape(D.radiusL))
+                .background(c.pill)
+                .clickable { app.editing = true }
+                .padding(start = D.s3),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val leading = when {
+                !onPage -> Icons.Rounded.Search
+                tab!!.vault -> Icons.Rounded.Shield
+                tab.secure -> Icons.Rounded.Lock
+                else -> Icons.Rounded.Warning
+            }
+            Icon(
+                leading, contentDescription = null,
+                tint = if (onPage && !tab!!.secure && !tab.vault) c.danger else c.textDim,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(D.s2))
+            Text(
+                if (onPage) tab!!.title.ifBlank { tab.host } else tr(R.string.ui_search_or_enter_address),
+                style = T.body,
+                color = if (onPage) c.text else c.textDim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (onPage) {
+                IconBtn(
+                    if (tab!!.loading) Icons.Rounded.Close else Icons.Rounded.Refresh,
+                    if (tab.loading) tr(R.string.ui_stop) else tr(R.string.ui_reload),
+                    onClick = { if (tab.loading) tab.session.stop() else tab.session.reload() },
+                    size = D.pill,
+                    tint = c.textDim,
+                )
+            } else {
+                Spacer(Modifier.width(D.s3))
+            }
+        }
+        Spacer(Modifier.width(D.s3))
+        Row(horizontalArrangement = Arrangement.spacedBy(D.s1), verticalAlignment = Alignment.CenterVertically) {
+            IconBtn(Icons.Rounded.Home, tr(R.string.ui_home), enabled = onPage, onClick = { tab?.let { app.browser.goHome(it) } })
+            TabCountButton(app.browser.tabs.size) { app.tabsOpen = true }
+            Box(contentAlignment = Alignment.Center) {
+                if (app.downloads.activeCount > 0) CircularProgressIndicator(progress = { app.downloads.aggregateProgress.coerceAtLeast(0.02f) },
+                    color = c.accent, trackColor = androidx.compose.ui.graphics.Color.Transparent, strokeWidth = 1.5.dp,
+                    modifier = Modifier.size(D.touch - D.s1))
+                IconBtn(Icons.Rounded.MoreHoriz, tr(R.string.ui_menu), onClick = { app.menuOpen = true })
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabCountButton(count: Int, onClick: () -> Unit) {
+    val c = C.c
+    Box(
+        Modifier.size(D.touch).clip(RoundedCornerShape(D.radiusS)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(22.dp).border(1.5.dp, c.text, RoundedCornerShape(6.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                if (count > 99) "∞" else count.toString(),
+                style = T.caption.copy(fontSize = T.caption.fontSize * 0.85f),
+                color = c.text,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+/** Covers the screen whenever Veil is not in the foreground. */
+@Composable
+private fun Shield(app: AppState) {
+    val c = C.c
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val img = app.shieldImage
+        if (img != null && Build.VERSION.SDK_INT >= 31) {
+            Image(img, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().blur(32.dp))
+            Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = 0.45f)))
+        } else {
+            Box(Modifier.fillMaxSize().background(c.bg))
+        }
+        VeilMark(Modifier.size(56.dp))
+    }
+    DisposableEffect(Unit) { onDispose { app.shieldImage = null } }
+}

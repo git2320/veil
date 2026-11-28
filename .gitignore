@@ -1,0 +1,14 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+*.iml
+.idea/
+keystore.properties
+*.jks
+*.keystore
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc

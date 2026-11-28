@@ -1,0 +1,56 @@
+package app.veil.core
+
+import android.content.Context
+import androidx.compose.runtime.mutableStateListOf
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+data class Bookmark(val title: String, val url: String)
+
+/** Ordinary bookmarks, shown on the home page. Saved only when you tap the star. */
+class Bookmarks(context: Context) {
+    private val file = File(context.filesDir, "bookmarks.json")
+    val items = mutableStateListOf<Bookmark>()
+
+    init {
+        runCatching {
+            if (file.exists()) {
+                val arr = JSONArray(file.readText())
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    items += Bookmark(o.getString("t"), o.getString("u"))
+                }
+            }
+        }
+    }
+
+    fun contains(url: String) = items.any { it.url == url }
+
+    fun toggle(title: String, url: String): Boolean {
+        val existing = items.firstOrNull { it.url == url }
+        if (existing != null) items.remove(existing) else items.add(0, Bookmark(title.ifBlank { url }, url))
+        save()
+        return existing == null
+    }
+
+    fun update(old: Bookmark, title: String, url: String) {
+        val i = items.indexOf(old)
+        if (i < 0) return
+        items[i] = Bookmark(title, url)
+        save()
+    }
+
+    fun remove(b: Bookmark) {
+        items.remove(b)
+        save()
+    }
+
+    private fun save() {
+        val arr = JSONArray()
+        items.forEach { arr.put(JSONObject().put("t", it.title).put("u", it.url)) }
+        val tmp = File(file.parentFile, file.name + ".tmp")
+        tmp.writeText(arr.toString())
+        tmp.renameTo(file)
+    }
+}

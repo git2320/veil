@@ -1,0 +1,95 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+android {
+    namespace = "app.veil"
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+
+    defaultConfig {
+        applicationId = "app.veil"
+        minSdk = 26
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0.0"
+        // Only arm64 is shipped: GeckoView carries ~60 MB of native code per ABI.
+        ndk { abiFilters += "arm64-v8a" }
+    }
+
+    buildTypes {
+        debug {
+            // Debug builds also run on the x86_64 emulator used for automated checks.
+            ndk { abiFilters += "x86_64" }
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Personal-use build: signed with the local debug key. Replace before distributing.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    // Every supported UI language must remain available without a Play language download.
+    bundle { language { enableSplit = false } }
+
+    androidResources {
+        // uBO ships WebAssembly modules; keep them stored as-is.
+        noCompress += listOf("wasm")
+        // The default pattern drops directories starting with "_", which removes uBO's _locales.
+        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~"
+    }
+
+    packaging {
+        resources.excludes += listOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF")
+        // Compress native code in the APK: libxul alone is ~150 MB uncompressed.
+        jniLibs.useLegacyPackaging = true
+        // Crash-reporter binaries (~4 MB compressed). Veil never enables Gecko's crash reporter,
+        // and the service that would load them is removed in AndroidManifest.xml.
+        jniLibs.excludes += listOf("**/libcrashhelper.so", "**/libcrashtools.so")
+    }
+}
+
+dependencies {
+    implementation("org.mozilla.geckoview:geckoview:160.0.20261116130455")
+
+    implementation(platform("androidx.compose:compose-bom:2026.09.00"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
+    implementation("androidx.core:core-ktx:1.19.1")
+
+    // Offline QR recognition; no model downloads, services or telemetry.
+    implementation("io.github.zxing-cpp:android:3.1.1")
+    implementation("androidx.camera:camera-camera2:1.7.0")
+    implementation("androidx.camera:camera-lifecycle:1.7.0")
+    implementation("androidx.camera:camera-view:1.7.0")
+    implementation("androidx.exifinterface:exifinterface:1.4.2")
+    implementation("androidx.media3:media3-exoplayer:1.11.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.11.1")
+    implementation("androidx.media3:media3-exoplayer-dash:1.11.1")
+
+    testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+
+    // Argon2id for the private-space key derivation (pure Java, no native code).
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+}

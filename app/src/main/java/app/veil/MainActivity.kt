@@ -1,0 +1,358 @@
+package app.veil
+
+import app.veil.R
+import app.veil.core.tr
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Bundle
+import android.app.Activity
+import android.provider.DocumentsContract
+import android.view.WindowManager
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.scale
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import app.veil.browser.Host
+import app.veil.core.Engine
+import app.veil.core.AppLanguage
+import app.veil.ui.BrowserScreen
+import app.veil.ui.theme.VeilTheme
+import app.veil.ui.theme.isDark
+import app.veil.vault.VaultCrypto
+import app.veil.download.DownloadTask
+import app.veil.download.DownloadService
+import app.veil.download.Exporter
+import app.veil.download.OriginalExportRequired
+import kotlinx.coroutines.*
+
+// Source compatibility for callers; the original component name now belongs to the default alias.
+typealias MainActivity = BrowserActivity
+
+class BrowserActivity : ComponentActivity(), Host {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+    private val app by lazy { (application as VeilApp).state }
+    private val exporter by lazy { Exporter(this, app.downloads.store) }
+    private var exportTickets = emptyList<DownloadTask>()
+    private var deleteAfterExport = false
+    private var exportOriginal = false
+    private var exportJob: Job? = null
+    private var folderResult: CompletableDeferred<Uri?>? = null
+    private val folderMutex = kotlinx.coroutines.sync.Mutex()
+    private val defaultExportFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        folderResult?.complete(uri); folderResult = null
+    }
+    private val saveExport = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uri = result.data?.data?.takeIf { result.resultCode == Activity.RESULT_OK }
+        if (uri == null) releaseExports() else exportSingle(uri)
+    }
+    private val exportFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri == null) releaseExports() else exportMany(uri)
+    }
+
+    private var permissionCallback: ((Boolean) -> Unit)? = null
+    private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        permissionCallback?.invoke(r.isNotEmpty() && r.values.all { it })
+        permissionCallback = null
+    }
+
+    private var filesCallback: ((Array<Uri>?) -> Unit)? = null
+    private val openOne = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        filesCallback?.invoke(uri?.let { arrayOf(it) })
+        filesCallback = null
+    }
+    private val openMany = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        filesCallback?.invoke(uris.takeIf { it.isNotEmpty() }?.toTypedArray())
+        filesCallback = null
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        app.scope.launch { runCatching { app.icons.restore() } }
+        Engine.init(this, app.prefs)
+        app.browser.ensureTab()
+        // The system grabs the recents thumbnail before our cover can draw, so on Android 13+
+        // we opt out of live thumbnails entirely; recents then shows a plain Veil card.
+        if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
+        // Keys exist on every install, so their presence says nothing about the private space.
+        Thread { runCatching { VaultCrypto.ensureKeys() } }.start()
+        app.browser.host = this
+        app.pickExportFolder = { remember ->
+            folderMutex.lock()
+            try {
+                app.pickingExportFolder = true
+                val result = CompletableDeferred<Uri?>().also { folderResult = it }
+                defaultExportFolder.launch(app.prefs.exportFolder.takeIf { it.isNotBlank() }?.let(Uri::parse))
+                result.await()?.let { uri ->
+                    contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                    if (remember) {
+                        val document = DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
+                        val name = withContext(Dispatchers.IO) {
+                            contentResolver.query(document, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use {
+                                if (it.moveToFirst()) it.getString(0) else null
+                            }
+                        }
+                        app.prefs.exportFolder = uri.toString()
+                        app.prefs.exportFolderName = name ?: DocumentsContract.getTreeDocumentId(uri).substringAfterLast(':')
+                    }
+                    uri
+                }
+            } finally { app.pickingExportFolder = false; folderMutex.unlock() }
+        }
+        app.exportFiles = export@{ tasks, remove ->
+            if (exportTickets.isNotEmpty()) { toast(tr(R.string.ui_exporting)); return@export }
+            releaseExports()
+            exportTickets = tasks.map { exporter.reserve(it) }
+            deleteAfterExport = remove
+            exportOriginal = false
+            val defaultFolder = app.prefs.exportFolder.takeIf { it.isNotBlank() }?.let(Uri::parse)
+            if (defaultFolder != null && !app.prefs.askExportLocation) exportMany(defaultFolder)
+            else if (exportTickets.size == 1) launchSaveExport() else if (exportTickets.isNotEmpty()) exportFolder.launch(defaultFolder)
+        }
+        app.cancelExports = { exportJob?.cancel(); releaseExports() }
+
+        setContent {
+            val dark = isDark(app.prefs.theme)
+            VeilTheme(dark) {
+                LaunchedEffect(dark, app.scan != null, app.previewing) {
+                    val style = if (dark || app.scan != null || app.previewing) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                    enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                }
+                LaunchedEffect(app.browser.fullscreen) { applyFullscreen(app.browser.fullscreen) }
+                LaunchedEffect(app.browser.videoOrientation) {
+                    requestedOrientation = app.browser.videoOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                }
+                LaunchedEffect(app.prefs.noScreenshots, app.previewing) {
+                    if (app.prefs.noScreenshots || app.previewing) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+                BrowserScreen(app, onExit = { exit() })
+            }
+        }
+        handleIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra("veil_downloads", false) == true) app.openDownloads()
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val url = intent.dataString ?: return
+        if (url.startsWith("http://") || url.startsWith("https://")) {
+            app.editing = false
+            app.browser.newTab(url)
+        }
+        setIntent(Intent(Intent.ACTION_MAIN))
+    }
+
+    // ---- background blur ---------------------------------------------------------------
+
+    override fun onPause() {
+        super.onPause()
+        app.browser.tabs.filter { it.sniffer.recording }.forEach { it.sniffer.requestRecording(false) }
+        // Cover first (synchronously), then swap in a blurred snapshot of the page if it
+        // arrives in time. The system's recents thumbnail is taken after this frame.
+        val showPage = app.pageVisible
+        app.shield = true
+        if (showPage) {
+            app.browser.capture()?.accept({ bmp ->
+                if (bmp != null && app.shield) {
+                    val small = bmp.scale((bmp.width / 4).coerceAtLeast(1), (bmp.height / 4).coerceAtLeast(1))
+                    if (small !== bmp) bmp.recycle()
+                    app.shieldImage = small.copy(Bitmap.Config.ARGB_8888, false).asImageBitmap()
+                }
+            }, { })
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        app.shield = false
+        app.shieldImage = null
+    }
+
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val autoClear = Runnable {
+        // Still in the background after the delay: close everything and leave.
+        app.scope.launch {
+            app.downloads.clearIncomplete()
+            app.exit()
+            finishAndRemoveTask()
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        handler.removeCallbacks(autoClear)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (isChangingConfigurations) return
+        // Leaving the app locks the private space and closes its tabs.
+        app.lockVault()
+        if (!isFinishing && app.prefs.autoClear && app.scan?.pickingPhoto != true && !app.pickingExportFolder && !app.pickingAppIcon && exportTickets.isEmpty()) {
+            handler.postDelayed(autoClear, app.prefs.autoClearDelay * 1000L)
+        }
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(autoClear)
+        if (isFinishing) {
+            // A fresh activity may already own these callbacks during a quick reopen.
+            if (app.browser.host === this) {
+                app.browser.host = null
+                app.exportFiles = null; app.cancelExports = null
+                app.pickExportFolder = null
+            }
+            folderResult?.complete(null); folderResult = null
+            exportJob?.cancel(); releaseExports()
+        }
+        super.onDestroy()
+    }
+
+    private var exiting = false
+    private fun exit() = exitBrowser()
+
+    override fun exitBrowser() {
+        if (exiting) return
+        exiting = true
+        handler.removeCallbacks(autoClear)
+        app.browser.tabs.filter { it.sniffer.recording }.forEach { it.sniffer.requestRecording(false) }
+        app.cancelExports?.invoke()
+        app.scope.launch {
+            try {
+                app.downloads.stopForExit(clear = app.prefs.autoClear)
+            } finally {
+                app.exit()
+                stopService(Intent(this@BrowserActivity,DownloadService::class.java))
+                finishAndRemoveTask()
+            }
+        }
+    }
+
+    private fun launchSaveExport() {
+        val task = exportTickets.firstOrNull() ?: return
+        saveExport.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(exporter.mime(task, exportOriginal)).putExtra(Intent.EXTRA_TITLE, exporter.filename(task, exportOriginal)).apply {
+                app.prefs.exportFolder.takeIf { it.isNotBlank() }?.let { putExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri.parse(it)) }
+            })
+    }
+
+    private fun exportSingle(uri: Uri) {
+        val task = exportTickets.firstOrNull() ?: return
+        exportJob = app.scope.launch {
+            var retry = false
+            try {
+                app.downloads.exports.export(task, uri, exportOriginal)
+                afterExport(task)
+                toast(tr(R.string.ui_exported))
+            } catch (_: OriginalExportRequired) {
+                withContext(Dispatchers.IO) { runCatching { DocumentsContract.deleteDocument(contentResolver, uri) } }
+                if (!exportOriginal && exporter.canExportOriginal(task)) {
+                    exportOriginal = true; retry = true; launchSaveExport()
+                } else toast(tr(R.string.ui_could_not_export_this_media))
+            } catch (e: CancellationException) {
+                withContext(NonCancellable + Dispatchers.IO) { runCatching { DocumentsContract.deleteDocument(contentResolver, uri) } }
+                throw e
+            } catch (_: Exception) {
+                withContext(Dispatchers.IO) { runCatching { DocumentsContract.deleteDocument(contentResolver, uri) } }
+                toast(tr(R.string.ui_export_failed))
+            } finally { if (!retry) releaseExports() }
+        }
+    }
+
+    private fun exportMany(tree: Uri) {
+        val tickets = exportTickets.toList()
+        exportJob = app.scope.launch {
+            try {
+                for (task in tickets) {
+                    app.downloads.exports.toFolder(task, tree)
+                    afterExport(task)
+                }
+                toast(tr(R.string.ui_exported))
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { toast(tr(R.string.ui_export_failed)) }
+            finally { releaseExports() }
+        }
+    }
+
+    private suspend fun afterExport(ticket: DownloadTask) {
+        if (!deleteAfterExport) return
+        val original = app.downloads.tasks.firstOrNull { it.id == ticket.id }
+        if (original != null) app.downloads.delete(original)
+        else withContext(Dispatchers.IO) { app.downloads.store.destroyKey(ticket); app.downloads.store.removeForTask(ticket) }
+    }
+
+    private fun releaseExports() {
+        exportTickets.forEach { it.authorized = false; it.key.fill(0) }
+        exportTickets = emptyList()
+    }
+
+    private fun applyFullscreen(on: Boolean) {
+        val ctl = WindowInsetsControllerCompat(window, window.decorView)
+        if (on) {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            ctl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            ctl.hide(WindowInsetsCompat.Type.systemBars())
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            ctl.show(WindowInsetsCompat.Type.systemBars())
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    // ---- Host ------------------------------------------------------------------------------
+
+    override fun requestAndroidPermissions(perms: Array<String>, done: (Boolean) -> Unit) {
+        permissionCallback?.invoke(false)
+        permissionCallback = done
+        permissionLauncher.launch(perms)
+    }
+
+    override fun pickFiles(mimeTypes: Array<String>, multiple: Boolean, done: (Array<Uri>?) -> Unit) {
+        filesCallback?.invoke(null)
+        filesCallback = done
+        val types = mimeTypes.map { if (it.startsWith(".")) "*/*" else it }.distinct().toTypedArray()
+        try {
+            if (multiple) openMany.launch(types) else openOne.launch(types)
+        } catch (e: ActivityNotFoundException) {
+            filesCallback = null
+            done(null)
+        }
+    }
+
+    override fun openExternal(intent: Intent): Boolean = try {
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (e: ActivityNotFoundException) {
+        false
+    } catch (e: SecurityException) {
+        false
+    }
+
+    override fun share(text: String) {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        runCatching { startActivity(Intent.createChooser(send, null)) }
+    }
+
+    override fun toast(text: String) {
+        Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+    }
+}

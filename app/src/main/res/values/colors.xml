@@ -1,0 +1,8 @@
+<resources>
+    <color name="veil_bg">#F7F7F8</color>
+    <color name="veil_accent">#4F5BD5</color>
+    <color name="veil_icon_bg">#16171A</color>
+    <color name="veil_icon_white">#FFFFFF</color>
+    <color name="veil_icon_indigo">#4F5BD5</color>
+    <color name="veil_icon_mist">#DFEDE9</color>
+</resources>

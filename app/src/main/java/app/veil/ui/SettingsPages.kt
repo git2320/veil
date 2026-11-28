@@ -1,0 +1,128 @@
+package app.veil.ui
+
+import app.veil.R
+import app.veil.core.tr
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import app.veil.AppState
+import app.veil.BuildConfig
+import app.veil.browser.BrowserIdentity
+import app.veil.browser.UiRequest
+import app.veil.core.*
+import app.veil.ui.theme.*
+import kotlinx.coroutines.launch
+
+enum class SettingsPage(@param:androidx.annotation.StringRes private val titleId: Int) {
+    SEARCH(R.string.ui_search), APPEARANCE(R.string.ui_personalization), WEB(R.string.ui_web), ADBLOCK(R.string.ui_ad_blocking),
+    PRIVACY(R.string.ui_privacy_and_security), DATA(R.string.ui_cookies_and_clearing), DOWNLOAD(R.string.ui_downloads), ABOUT(R.string.ui_about), TRANSLATION(R.string.ui_page_translation), SHORTCUTS(R.string.ui_quick_search), SNIFF(R.string.ui_sniffer), ICONS(R.string.ui_app_icon)
+;
+    val title: String get() = tr(titleId)
+}
+
+@Composable
+fun SettingsScreen(app: AppState) {
+    val c = C.c; val p = app.prefs; val page = app.settingsPage; val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val themes = listOf(tr(R.string.ui_follow_system),tr(R.string.ui_light),tr(R.string.ui_dark))
+    var picker by remember { mutableStateOf<String?>(null) }
+    var engineForm by remember { mutableStateOf<SearchEngine?>(null) }
+    var taps by remember { mutableIntStateOf(0) }; var lastTap by remember { mutableLongStateOf(0L) }
+    Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding()) {
+        TopBar(page?.title ?: tr(R.string.ui_settings), { app.backSettings() })
+        key(page) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                if (page == null) {
+                    val groups = listOf(
+                        listOf(SettingsPage.SEARCH to Icons.Rounded.Search,SettingsPage.APPEARANCE to Icons.Rounded.Palette,
+                            SettingsPage.WEB to Icons.Rounded.Language),
+                        listOf(SettingsPage.ADBLOCK to Icons.Rounded.Shield,SettingsPage.PRIVACY to Icons.Rounded.Lock,
+                            SettingsPage.DATA to Icons.Rounded.Cookie),
+                        listOf(SettingsPage.DOWNLOAD to Icons.Rounded.Download,SettingsPage.ABOUT to Icons.Rounded.Info),
+                    )
+                    groups.forEach { rows -> Group {
+                    rows.forEach { (target,icon) -> ListRow(target.title,onClick = { app.settingsPage = target },
+                        leading = { Icon(icon,null,tint = c.textDim,modifier = Modifier.size(D.icon)) },
+                        trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight,null,tint = c.textDim,modifier = Modifier.size(D.icon)) }) }
+                    } }
+                } else when (page) {
+                    SettingsPage.SEARCH -> Group {
+                        ValueRow(tr(R.string.ui_search_engine),Search.current(p).name) { picker = "engine" }
+                        ValueRow(tr(R.string.ui_quick_search),"") { app.settingsPage = SettingsPage.SHORTCUTS }
+                        SwitchRow(tr(R.string.ui_clear_search_engine_cookies),p.clearSearchCookies) { p.clearSearchCookies = it; if (it) Engine.clearSearchCookies(p) }
+                    }
+                    SettingsPage.APPEARANCE -> Group {
+                        ValueRow(tr(R.string.ui_app_language),AppLanguage.current.label) { picker = "language" }
+                        ValueRow(tr(R.string.ui_theme),themes[p.theme.coerceIn(0,2)]) { picker = "theme" }
+                        SwitchRow(tr(R.string.ui_show_menu_labels),p.menuLabels) { p.menuLabels = it }
+                        ValueRow(tr(R.string.ui_customize_menu),"") { app.openMenuEditor() }
+                        ValueRow(tr(R.string.ui_app_icon),app.icons.current.label) { app.settingsPage = SettingsPage.ICONS }
+                    }
+                    SettingsPage.WEB -> Group {
+                        ValueRow(tr(R.string.ui_user_agent),BrowserIdentity.global(p).label) { app.identitySettings = true }
+                        ValueRow(tr(R.string.ui_page_translation),app.translations.targetLabel) { app.settingsPage = SettingsPage.TRANSLATION }
+                    }
+                    SettingsPage.ADBLOCK -> Group {
+                        SwitchRow(tr(R.string.ui_block_ads_and_trackers),p.adblock) { p.adblock = it; Engine.setAdblock(it) }
+                        ValueRow(tr(R.string.ui_filters_and_advanced_settings),"") { app.settingsOpen = false; app.browser.openUboDashboard() }
+                    }
+                    SettingsPage.PRIVACY -> PrivacySettings(app) { picker = "doh" }
+                    SettingsPage.SNIFF -> SniffSettings(app)
+                    SettingsPage.ICONS -> AppIconSettings(app)
+                    SettingsPage.DATA -> Group {
+                        SwitchRow(tr(R.string.ui_keep_cookies),p.keepCookies) { p.keepCookies = it; if (!it) Engine.clearLeftovers(cookies = true); app.browser.host?.toast(tr(R.string.ui_applies_to_new_tabs)) }
+                        SwitchRow(tr(R.string.ui_auto_clear_after_leaving),p.autoClear) { p.autoClear = it; app.downloads.onChanged?.invoke(); if (!it && app.downloads.activeCount > 0) requestDownloadNotifications(app) }
+                        if (p.autoClear) ValueRow(tr(R.string.ui_delay),tr(R.string.ui_s ,(p.autoClearDelay).toString())) { picker = "delay" }
+                        ListRow(tr(R.string.ui_clear_all),titleColor = c.danger,onClick = { app.panic(); app.browser.host?.toast(tr(R.string.ui_cleared)) })
+                    }
+                    SettingsPage.DOWNLOAD -> {
+                        Group { ValueRow(tr(R.string.ui_sniffer),if (p.sniffEnabled) SniffDepth.from(p.sniffDepth).label else tr(R.string.ui_enable_manually)) { app.settingsPage = SettingsPage.SNIFF } }
+                        Group(tr(R.string.ui_export)) {
+                            ListRow(tr(R.string.ui_export_location),caption = p.exportFolderName.ifBlank { tr(R.string.ui_choose_each_time) },onClick = { scope.launch {
+                                try { app.pickExportFolder?.invoke(true) } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                                catch (_: Exception) { app.browser.host?.toast(tr(R.string.ui_could_not_choose_folder)) }
+                            } })
+                            SwitchRow(tr(R.string.ui_ask_where_to_export_each_time),p.askExportLocation) { p.askExportLocation = it }
+                            if (p.exportFolder.isNotBlank()) ListRow(tr(R.string.ui_reset_export_location),onClick = { p.exportFolder = ""; p.exportFolderName = "" })
+                        }
+                        Group { ListRow(tr(R.string.ui_open_downloads),onClick = { app.settingsOpen = false; app.openDownloads() }) }
+                    }
+                    SettingsPage.TRANSLATION -> TranslationSettings(app)
+                    SettingsPage.SHORTCUTS -> SearchShortcutSettings(app)
+                    SettingsPage.ABOUT -> Group {
+                        ValueRow(tr(R.string.ui_version),BuildConfig.VERSION_NAME,chevron = false) {
+                            val now = System.currentTimeMillis(); taps = if (now-lastTap < 600) taps+1 else 1; lastTap = now
+                            if (taps >= 7) { taps = 0; app.vaultSetupOpen = true }
+                        }
+                        ValueRow(tr(R.string.ui_open_source_components),"") { app.browser.requests += UiRequest.Message(app.browser.nextId(),tr(R.string.ui_open_source_components),
+                            tr(R.string.ui_geckoview_mpl_2_0_ublock_origin_gpl_v3_easylist_adguard_and_other_fi)) { } }
+                    }
+                }
+                Spacer(Modifier.height(D.s6))
+            }
+        }
+    }
+    when (picker) {
+        "language" -> PickDialog(tr(R.string.ui_app_language),AppLanguage.options.map { it.label },
+            AppLanguage.options.indexOfFirst { it.tag == AppLanguage.tag },{ picker = null }) { index ->
+            val selected = AppLanguage.options[index]
+            if (selected.tag != AppLanguage.tag) {
+                AppLanguage.select(context,selected.tag)
+                app.downloads.onChanged?.invoke()
+            }
+        }
+        "theme" -> PickDialog(tr(R.string.ui_theme),themes,p.theme,{ picker = null }) { p.theme = it; Engine.applyTheme(it) }
+        "doh" -> PickDialog(tr(R.string.ui_encrypted_dns),Engine.DOH_PROVIDERS.map { it.name },p.doh,{ picker = null }) { p.doh = it; Engine.applyDoh(it) }
+        "delay" -> PickDialog(tr(R.string.ui_delay),listOf(tr(R.string.ui_3_s),tr(R.string.ui_5_s)),if (p.autoClearDelay == 5) 1 else 0,{ picker = null }) { p.autoClearDelay = if (it == 0) 3 else 5 }
+        "engine" -> EngineDialog(app,{ picker = null }) { e -> picker = null; engineForm = e ?: SearchEngine("","","https://",custom = true) }
+    }
+    engineForm?.let { EngineForm(app,it) { engineForm = null } }
+}

@@ -1,0 +1,244 @@
+package app.veil.ui
+
+import app.veil.R
+import app.veil.core.tr
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+import android.os.PersistableBundle
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoDelete
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Radar
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.DesktopWindows
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
+import kotlinx.coroutines.launch
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.SecureFlagPolicy
+import app.veil.AppState
+import app.veil.browser.Tab
+import app.veil.core.Engine
+import app.veil.ui.theme.C
+import app.veil.ui.theme.D
+import app.veil.ui.theme.T
+import org.mozilla.geckoview.GeckoView
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun VeilSheet(
+    onDismiss: () -> Unit,
+    skipPartial: Boolean = true,
+    securePolicy: SecureFlagPolicy = SecureFlagPolicy.Inherit,
+    maxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val c = C.c
+    val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() < 480.dp }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        properties = ModalBottomSheetProperties(securePolicy = securePolicy),
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = skipPartial),
+        containerColor = c.surface,
+        sheetMaxWidth = maxWidth,
+        contentColor = c.text,
+        scrimColor = Color.Black.copy(alpha = if (c.isDark) 0.6f else 0.32f),
+        shape = RoundedCornerShape(topStart = D.radiusL, topEnd = D.radiusL),
+        dragHandle = {
+            if (compact) Box(Modifier.fillMaxWidth().height(D.s6), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(32.dp).height(D.s1).clip(CircleShape).background(c.textDim))
+            } else BottomSheetDefaults.DragHandle()
+        },
+    ) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = D.s2)) { content() }
+    }
+}
+
+// ---- tabs ----------------------------------------------------------------------------------
+
+@Composable
+fun TabsSheet(app: AppState) {
+    val c = C.c
+    val b = app.browser
+    VeilSheet({ app.tabsOpen = false }) {
+        Row(
+            Modifier.fillMaxWidth().height(D.bar).padding(start = D.s4, end = D.s2),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(tr(R.string.ui_tabs), style = T.title, color = c.text)
+            Spacer(Modifier.width(D.s2))
+            Text(b.tabs.size.toString(), style = T.body, color = c.textDim)
+            Spacer(Modifier.weight(1f))
+            if (b.tabs.isNotEmpty()) {
+                Text(
+                    tr(R.string.ui_close_all), style = T.bodyStrong, color = c.danger,
+                    modifier = Modifier.clip(RoundedCornerShape(D.radiusS)).clickable {
+                        b.closeAll()
+                        app.tabsOpen = false
+                    }.padding(horizontal = D.s3, vertical = D.s3),
+                )
+            }
+            IconBtn(Icons.Rounded.Add, tr(R.string.ui_new_tab), onClick = {
+                app.tabsOpen = false
+                b.newTab()
+                app.editing = true
+            })
+        }
+        if (b.tabs.isEmpty()) {
+            Text(
+                tr(R.string.ui_no_open_tabs), style = T.body, color = c.textDim, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(vertical = D.s6 * 2),
+            )
+        } else {
+            val maxH = (LocalConfiguration.current.screenHeightDp * 0.7f).dp
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                contentPadding = PaddingValues(horizontal = D.s4, vertical = D.s2),
+                horizontalArrangement = Arrangement.spacedBy(D.s3),
+                verticalArrangement = Arrangement.spacedBy(D.s3),
+                modifier = Modifier.fillMaxWidth().height(maxH.coerceAtMost(((b.tabs.size + 1) / 2 * 100 + 16).dp)),
+            ) {
+                items(b.tabs, key = { it.id }) { t -> TabCard(t, t.id == b.currentId, {
+                    b.select(t)
+                    app.tabsOpen = false
+                }, { b.close(t) }) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabCard(tab: Tab, selected: Boolean, onClick: () -> Unit, onClose: () -> Unit) {
+    val c = C.c
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .height(88.dp)
+            .clip(RoundedCornerShape(D.radiusS))
+            .background(c.pill)
+            .then(if (selected) Modifier.border(2.dp, c.accent, RoundedCornerShape(D.radiusS)) else Modifier)
+            .clickable(onClick = onClick)
+            .padding(start = D.s3, top = D.s1, bottom = D.s3),
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            Text(
+                tab.label, style = T.bodyStrong, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(top = D.s2),
+            )
+            IconBtn(Icons.Rounded.Close, tr(R.string.ui_close), onClick = onClose, size = 36.dp, tint = c.textDim)
+        }
+        Spacer(Modifier.weight(1f))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = D.s3)) {
+            if (tab.vault) {
+                Icon(Icons.Rounded.Shield, null, tint = c.accent, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(D.s1))
+            }
+            if (!tab.home) Text(tab.host, style = T.caption, color = c.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+// ---- menu -------------------------------------------------------------------------------
+
+@Composable
+fun MenuSheet(app: AppState) = CustomMenuSheet(app)
+
+/** Copies text and marks it sensitive so Android 13+ hides it from the clipboard preview. */
+fun copySensitive(context: Context, text: String) {
+    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    val clip = ClipData.newPlainText("", text)
+    if (Build.VERSION.SDK_INT >= 33) {
+        clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+    }
+    cm.setPrimaryClip(clip)
+}
+
+// ---- uBO panel -----------------------------------------------------------------------------
+
+/** uBlock Origin's own popup (per-site switch, element picker, stats), hosted in a sheet. */
+@Composable
+fun UboPanel(app: AppState) {
+    val b = app.browser
+    val session = b.popup ?: return
+    val bg = C.c.surface.toArgb()
+    val h = (LocalConfiguration.current.screenHeightDp * 0.62f).dp
+    VeilSheet({ b.closePopup() }) {
+        AndroidView(
+            modifier = Modifier.fillMaxWidth().height(h),
+            factory = { ctx ->
+                GeckoView(ctx).apply {
+                    setAutofillEnabled(false)
+                    coverUntilFirstPaint(bg)
+                    setSession(session)
+                }
+            },
+            onRelease = { it.releaseSession() },
+        )
+    }
+}
