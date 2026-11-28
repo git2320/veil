@@ -1,131 +1,130 @@
+<div align="center">
+
+<img src="docs/assets/veil-mark.svg" width="96" height="96" alt="Veil 标志">
+
 # Veil
 
-一个注重隐私的 Android 浏览器。内核是 GeckoView 160，广告拦截由内置的 uBlock Origin 1.76.4 完成。
+**少一点打扰，多一点掌控。**
 
-## 构建
+注重隐私的 Android 浏览器，以 GeckoView 为内核，内置 uBlock Origin。<br>把离线扫码、网页翻译、资源嗅探和加密下载，放进简洁的浏览体验里。
 
-需要 JDK 21 和 Android SDK（platform 37.2）。JDK 放在 `D:\CCB\Code\.tools`，不改系统 PATH：
+[![GitHub Release](https://img.shields.io/github/v/release/xurdinge/veil?style=flat-square&color=8c95ff)](https://github.com/xurdinge/veil/releases/latest) ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-8c95ff?style=flat-square) ![ARM64](https://img.shields.io/badge/APK-arm64--v8a-8c95ff?style=flat-square) ![UI Languages](https://img.shields.io/badge/界面语言-6-8c95ff?style=flat-square)
+
+**[下载安装](https://github.com/xurdinge/veil/releases/latest/download/veil-arm64-v8a.apk)** · [界面演示](#界面演示) · [快速开始](#快速开始) · [复刻与构建](#复刻与构建) · [隐私说明](docs/PRIVACY.md)
+
+</div>
+
+## 为什么选择 Veil
+
+- **过滤打扰**：内置完整 uBlock Origin，预置中文、移动广告与应用横幅规则，无需另装扩展。
+- **让数据留在设备上**：不保存浏览历史、不恢复旧标签；扫码与翻译在本机处理，下载文件加密保存。
+- **从发现到保存**：按当前标签嗅探图片与媒体，直接看缩略图、预览、选清晰度，再下载与导出。
+- **按自己的习惯使用**：可拖动菜单、快捷搜索缩写、切换浏览器标识，以及六种界面语言；不依赖 Google 服务。
+
+## 界面演示
+
+<table>
+  <tr>
+    <td align="center"><a href="docs/assets/home.png"><img src="docs/assets/home.png" width="240" alt="深色首页：搜索框与示例收藏"></a><br><b>专注浏览</b><br>搜索与收藏，简单直达</td>
+    <td align="center"><a href="docs/assets/sniffer.png"><img src="docs/assets/sniffer.png" width="240" alt="嗅探面板：媒体缩略图、分类与深度滑杆"></a><br><b>发现资源</b><br>缩略图、预览与三档深度</td>
+    <td align="center"><a href="docs/assets/downloads.png"><img src="docs/assets/downloads.png" width="240" alt="下载管理：分类标签与已完成的示例文件"></a><br><b>加密下载</b><br>分类管理，按需导出</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/assets/menu.png"><img src="docs/assets/menu.png" width="240" alt="分页菜单与底部固定操作"></a><br><b>常用功能随手可及</b><br>分页菜单与固定操作</td>
+    <td align="center"><a href="docs/assets/customize.png"><img src="docs/assets/customize.png" width="240" alt="自定义菜单：分页格子、固定行与可添加区域"></a><br><b>菜单由你安排</b><br>拖动交换，空位保留</td>
+    <td align="center"><a href="docs/assets/personalization.png"><img src="docs/assets/personalization.png" width="240" alt="个性化设置：语言、主题、菜单与软件图标"></a><br><b>统一的个性化设置</b><br>语言、主题、菜单与图标</td>
+  </tr>
+</table>
+
+<details open>
+<summary><b>操作演示 · 调整菜单位置并撤销</b></summary>
+
+<p align="center">
+  <img src="docs/assets/menu-demo.gif" width="300" alt="实录：打开菜单第二页、进入自定义菜单、拖动交换位置、撤销并返回">
+</p>
+
+</details>
+
+以上为 Android 模拟器实拍与操作录屏，使用本地生成的示例资源；点击截图可看大图。[素材说明](docs/assets/README.md)
+
+## 功能一览
+
+| 功能 | 可以做什么 |
+| --- | --- |
+| 浏览与拦截 | GeckoView 160、uBlock Origin 1.76.4；HTTPS 优先，可选严格 HTTPS、安全浏览与加密 DNS。 |
+| 快捷搜索 | 内置多种搜索引擎，也可自定义；输入缩写加空格临时切换，例如 `b 关键词` 使用 Bing。 |
+| 离线扫码 | CameraX + zxing-cpp；相机、相册、网页图片均可识别，支持多码点选；先查看结果，再决定打开或复制。 |
+| 网页翻译 | Gecko 本地整页翻译，支持动态内容；源语言、目标语言直接选择，语言包可主动安装并查看进度。 |
+| 资源嗅探 | 当前标签与 iframe 的图片、视频、音频及文件；基础／标准／深入三档，可关闭自动嗅探；小图与图标默认折叠。 |
+| 下载与导出 | 普通文件、HLS、DASH、独立音视频轨与直播；加密保存、续传、分类、多选管理，支持媒体转封装与导出进度。 |
+| 媒体预览 | 图片、音视频及 Android 11+ 的 PDF；倍速、长按加速、左侧亮度和右侧音量手势，横屏等比完整显示。 |
+| 私密空间 | 暗号入口、独立 Cookie 容器、加密收藏与下载；离开应用自动锁定，不把私密入口放进普通菜单。 |
+| 自定义菜单 | 1–3 页，每页 2×4 格，另有底部固定行；拖动或点按调整，最多撤销 20 步，支持恢复默认。 |
+| 浏览器标识 | 手机、桌面与自定义预设；全局默认、当前标签临时切换或主动记住网站，切换后自动刷新。 |
+| 个性化 | 深浅主题、菜单文字、四款预设图标与自定义桌面图标；简体中文、繁体中文、English、日本語、Русский、한국어。 |
+| 应用更新 | 手动检查 GitHub Releases，应用内下载并展示进度，校验 APK 后交给系统安装。 |
+
+翻译首次使用需要下载语言包。媒体能否嗅探、预览和导出取决于网站、格式与授权，DRM 内容不支持下载或录制。切换浏览器标识不会改变 Gecko 内核。
+
+## 快速开始
+
+### 安装使用
+
+1. 从 [最新 Release](https://github.com/xurdinge/veil/releases/latest) 下载 `veil-arm64-v8a.apk`，在 Android 8.0 及以上的 ARM64 设备上安装。
+2. 在地址栏输入网址或搜索词；常用工具在右下角菜单，长按功能进入菜单编辑。
+3. 在「设置 → 个性化」切换语言与主题；在「设置 → 下载」调整嗅探、导出位置和是否每次询问位置。
+4. 后续通过「设置 → 关于 → 检查更新」获取新版；按系统提示授予安装应用权限后，返回 Veil 继续安装。
+
+下载先保存在应用的加密存储中，导出时使用预设目录或询问保存位置。导出的文件不再加密。[数据与清除规则 →](docs/PRIVACY.md)
+
+### 从源码运行
+
+准备 **JDK 21**、**Android SDK Platform 37.2** 与 **Build Tools 37.0.0**。Gradle 使用仓库自带 Wrapper，首次构建需要下载依赖。
 
 ```bash
-. ./env.sh                      # 设置 JAVA_HOME
-./gradlew :app:assembleRelease  # 输出 app/build/outputs/apk/release/app-release.apk（仅 arm64）
-./gradlew :app:assembleDebug    # 调试版，额外包含 x86_64，可在模拟器上运行
+git clone https://github.com/xurdinge/veil.git
+cd veil
 ```
 
-release 版目前用本机的调试密钥签名，只适合自用。对外分发前要换成正式密钥。
+Android Studio 中选择 JDK 21、配置 SDK 并同步项目，使用 **debug** 变体运行。也可以使用命令行：
 
-## 界面语言
+**Windows · PowerShell**
 
-「设置 → 个性化 → 语言」提供简体中文、繁体中文、英文、日文、俄文、韩文和跟随系统。文案随安装包提供，切换不联网，也不改变网页翻译目标或浏览器标识。Android 13 及以上同步系统的应用语言设置。
+```powershell
+$env:JAVA_HOME = '你的 JDK 21 目录'
+$env:ANDROID_HOME = '你的 Android SDK 目录'
+.\gradlew.bat :app:assembleDebug
+```
 
-新增或修改界面时，按 [AGENTS.md](AGENTS.md) 同步语言资源；运行 `python tools/check_locales.py` 检查翻译覆盖、占位符和界面文案。单元测试也会检查六份资源是否一致。
-
-更新 uBlock Origin 或它自带的规则：
+**macOS / Linux**
 
 ```bash
-python -I tools/build_ublock.py --version 1.76.4
+export JAVA_HOME="你的 JDK 21 目录"
+export ANDROID_HOME="你的 Android SDK 目录"
+chmod +x gradlew
+./gradlew :app:assembleDebug
 ```
 
-脚本通过 jsDelivr 拉取 uBO 源码，再按 uBO 官方的 `make-firefox.sh` 流程组装。组装时额外打包了 AdGuard 中文、AdGuard 移动广告、AdGuard 应用横幅三份规则，并默认启用。恶意网址列表（urlhaus）不打包，uBO 首次更新规则时会自动下载。
+产物位于 `app/build/outputs/apk/debug/app-debug.apk`，包含 ARM64 与 x86_64，可在 Android 模拟器运行。[环境、验证与常见问题 →](docs/DEVELOPMENT.md)
 
-GeckoView 每 4 周左右发布一个新版本。要拿到安全修复，需要修改 `app/build.gradle.kts` 里的版本号，然后重新打包。
+## 复刻与构建
 
-## 软件更新
+1. 点击 [Fork](https://github.com/xurdinge/veil/fork)，再克隆自己的仓库：`git clone https://github.com/<你的用户名>/veil.git`。
+2. 按上面的快速开始构建 debug 版，先在模拟器确认能运行。
+3. 在 [`app/build.gradle.kts`](app/build.gradle.kts) 中，将 `UPDATE_REPOSITORY` 改为自己的 `用户名/仓库名`，让应用更新指向自己的 Releases。
+4. 发布前配置并妥善保存自己的签名密钥；当前 release 配置使用本机 debug 密钥。后续版本必须保持相同签名，自行构建的包通常不能覆盖官方发布包。
+5. 递增版本、运行检查、构建 release 后，使用发布脚本生成 APK、更新清单与校验文件。
 
-公开仓库：[xurdinge/veil](https://github.com/xurdinge/veil)。在「设置 → 关于 → 检查更新」手动检查 GitHub Releases；应用不会在启动时或后台自动检查。发现更新后可下载安装包，进度可见、可取消，下载完成后通过系统安装界面覆盖更新。首次安装需在系统中允许 Veil 安装应用。
+完整命令、签名配置、发布步骤和源码导览见 **[开发与复刻指南](docs/DEVELOPMENT.md)**。
 
-更新请求独立于网页会话，不发送网页 Cookie、浏览记录或 GitHub 凭据。APK 只暂存在缓存的 `updates` 子目录；安装前检查 SHA-256、包名、版本号及与当前安装一致的签名，拒绝损坏文件、其他签名和降级安装。
+## 参与开发
 
-发布更新时先递增 `app/build.gradle.kts` 的 `versionCode` 和 `versionName`，沿用原签名密钥，运行多语言检查、相关测试和 release 构建，提交并推送代码后执行：
+[反馈问题](https://github.com/xurdinge/veil/issues) · [提交改进](https://github.com/xurdinge/veil/pulls) · [开发指南](docs/DEVELOPMENT.md) · [界面与多语言规范](AGENTS.md)
 
-```bash
-python tools/publish_release.py --notes-file release-notes.md
-```
+新增界面功能需同步适配六种语言，沿用现有控件与视觉风格。提交前运行 `python tools/check_locales.py` 和相关检查；界面自动化仅使用模拟器。
 
-脚本使用已登录的 GitHub CLI，验证 APK 的包名、版本、arm64 架构和签名，再创建对应版本的 Release，上传 `veil-arm64-v8a.apk`、`update.json` 和 `SHA256SUMS`。使用 `--draft` 可保留草稿供检查。签名密钥和 GitHub 凭据不入库。
+## 致谢
 
-## 隐私设计
+Veil 基于这些开源组件构建，各组件遵循上游许可证：
 
-| 方面 | 做法 |
-|---|---|
-| 浏览记录 | 从不保存：Veil 没有实现历史记录接口，也不做会话恢复。 |
-| Cookie | 默认保存（「设置 → Cookie 与清除 → 保存 Cookie」），网站登录能保持；会话 Cookie 仍随退出失效。关闭这个开关后，标签页改用隐私模式，Cookie 只存在内存里。一键清除始终会清掉 Cookie。缓存、HTTP 登录凭据和网站权限每次启动都清除。网站的 localStorage 不会被一键清除，因为清除它会连带清掉 uBO 的存储。 |
-| 搜索引擎 Cookie | 「清除搜索引擎 Cookie」开启时，每次启动和退出都会清掉搜索引擎的跟踪 Cookie 和网站存储。Yandex 用来保存你搜索设置的 `my`、`yp`、`yandex_gid` 三个 Cookie 会保留；关闭「保存 Cookie」时和「一键清除」时也会保留。关闭「保存 Cookie」时，它们会被复制进隐私标签页的内存 Cookie 中，你在隐私模式下改的搜索设置也会存回磁盘。私密空间的标签页不共享这些 Cookie。这件事由内置的小扩展（`assets/extensions/veil`）通过 Cookie 接口在本机完成。 |
-| 输入法 | Veil 自己的输入框（地址栏、对话框）设置了 `IME_FLAG_NO_PERSONALIZED_LEARNING`。网页里的输入框只有在隐私模式下 GeckoView 才会设置这个标志，所以保存 Cookie 时网页输入框不带它。这个标志只是建议，部分输入法不遵守。 |
-| 云备份 | `allowBackup=false`，数据提取规则排除了所有目录。 |
-| 后台 | Android 13 以上不允许系统给 Veil 截取最近任务缩略图；切到后台时，应用内会盖一层模糊遮罩。 |
-| 对外连接 | 只有你访问的网站、搜索引擎、uBO 规则更新、Mozilla 的安全数据（CRLite 证书吊销列表）、主动使用网页翻译时的 Mozilla 语言清单和语言包，以及主动检查或下载更新时的 GitHub Releases。翻译正文只在设备上处理。遥测、推送、断网探测、OCSP、预取都已关闭，可在调试版的 logcat（标签 `VeilEngine`）里核对每一项。 |
-| 网页权限 | 每次都询问，不记住授权。通知、持久存储等用不到的权限一律拒绝。 |
-
-## 扫码与图片识别
-
-- 地址栏编辑框为空时，右侧显示扫码按钮；首页右上角和私密空间顶部也提供入口。网页图片长按后可选「识别图中二维码」。
-- 相机使用 CameraX，二维码使用 zxing-cpp 3.1.1 在本机识别，不下载模型，也没有识别服务或使用统计。只在首次进入扫码时申请相机权限；拒绝后仍可使用相册。手电筒、双指缩放和轻点对焦均在取景页操作。
-- 相册使用系统 Photo Picker（旧系统回退至系统文档选择器），只读取选中的一张图，不申请存储权限，不复制文件，不写识别缓存。先缩图识别，再按需读取高清图像或重叠的原图局部；同时尝试旋转、反色和去噪。图片上限为 1.2 亿像素，单次高清解码受可用内存约束。
-- 多个二维码会在图片上标号，点选后查看结果；单个二维码直接显示结果面板，始终由你决定下一步。HTTP/HTTPS 链接显示实际域名和完整地址；国际化域名显示 punycode，并提示「可能是仿冒域名」。`intent:`、`javascript:`、`data:`、`file:` 只有复制操作，其余文本还可以使用当前搜索引擎搜索。
-- 网页图片通过图片所在文档的 Gecko 会话读取，包含 iframe，沿用该会话的 Cookie 和私密容器，不经过独立下载客户端。网页图片大小限制为 24 MiB，读取使用 `no-store`。
-- 相机在暂停时立即解绑，取景页和结果面板的截屏权限跟随「设置 → 隐私与安全 → 禁止截屏」；不保存扫码历史，相机画面只保留在内存。复制沿用敏感剪贴板标记。打开或搜索结果均创建普通浏览流程的新标签，沿用广告拦截和 HTTPS 设置，并固定使用发起扫码时的私密/普通容器。
-- 系统照片选择器打开期间暂停自动退出计时；私密空间仍按原有规则上锁并关闭旧标签，返回的识别结果继续绑定私密容器。
-
-扫码验证：`./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebugAndroidTest`。原生识别与 Gecko 会话隔离测试位于 `app/src/androidTest`，需在指定测试设备上安装测试 APK 后运行。测试图片可用 `tools/generate_scan_fixtures.py` 重新生成（依赖 Pillow、qrcode）。
-
-## 资源嗅探与加密下载
-
-- 菜单分页区保留两行，底部操作固定；默认第一页提供下载、翻译和嗅探，第二页提供收藏、扫一扫、浏览器标识、自动清除、新标签页、前进和自定义菜单。「下载」即下载管理。嗅探按标签隔离，包含 iframe，只观察网页请求；打开面板后才解析媒体清晰度。
-- 支持普通文件、AES-128 HLS、fMP4、字节范围、DASH、独立音轨和手动停止的直播录制。最多同时下载两项，文件续传和点播分片最多四路并发；速度按整个任务统计。普通网页下载仍写入系统下载目录。
-- 文件按 64 KiB 分块认证加密，索引和文件密钥由 Keystore 保护；私密下载索引保存在私密空间内。下载管理顶部可按全部、视频、音频、图片、文档、其他分类浏览；文档按类型和文件名识别 PDF、Office、文本与电子书。分类内保留进行中与已完成分组；切换分类会清空选择，普通与私密下载仍分开。支持多选、重命名、导出和删除。
-- 点嗅探资源行可直接预览，右侧按钮用于下载；预览沿用捕获的请求头和 Gecko 匿名通道，不创建下载记录或缓存。视频、音频、图片和 Android 11 以上的 PDF 均支持预览，预览始终禁止截屏。
-- 播放器的倍速与音量菜单使用同一深色浮层；右上角音量按钮及画面右半区上下滑动只调节预览播放器音量，记住百分比，不影响其他应用。100% 等于当前系统媒体音量，实体音量键仍控制系统音量。左半区上下滑动调节当前播放窗口亮度，不增加亮度按钮；切到后台或关闭预览时恢复。静止长按为临时加速，拖动进度条和点按控件不触发亮度或音量手势。
-- 播放器正常中止请求不会移除已发现的资源；无标准扩展名的播放列表按响应开头识别，不额外请求网页资源。预览和下载使用 Gecko 的来源地址接口，遵循现有跨站 Referer 策略；播放列表中的相对路径按重定向后的地址解析。
-- 导出使用系统文件选择器，媒体直接转封装为 MP4；连续 TS 逐帧读取并拆分 AAC 帧，避免丢失跨分片的数据；必要时回退原始 TS。预览和转封装不会在磁盘留下明文临时文件。
-- 自动清除删除未完成任务并保留已完成文件；私密空间锁定删除其未完成任务；一键清除销毁所有下载密钥和文件。关闭自动清除后支持后台下载，通知不显示文件名和来源。
-- 图片结合页面尺寸、正文位置、隐藏状态和网络类型评分，默认隐藏小图和图标，可在列表末尾展开；菜单角标只统计默认显示项，配对音视频计为一项。站内跳转和返回也会重新划定当前页面的资源范围，清除上一页结果和隐藏的旧页面图片。页面扫描补充已缓存和懒加载图片；XHR 伪装的图片分片不列作图片。响应前 4 KiB 可识别无扩展名的 MP4、WebM、FLV、MP3 和 TS；完整 m4s 与普通分片分别处理。同页唯一一组完整 m4s 音视频可合并预览、下载和导出。
-- 嗅探面板使用单行「嗅探深度 · 当前等级 · 滑杆」，等级文字为次级颜色，直接拖动或点轨道切换，不跳转设置。「设置 → 下载 → 嗅探」保留基础、标准、深入三档标签与轨道刻度对齐的滑杆，可点标签或拖动，松手即生效。基础按类型和文件名识别媒体、图片与文件；标准额外检查响应前缀，兼容无扩展名和类型伪装的媒体；深入进一步从 JSON.parse、TextDecoder.decode 和 URL.createObjectURL 中提取明文播放列表。默认标准，选择会保存到设置，当前正在嗅探的网页自动刷新，其他标签下次刷新时完整生效；普通与私密标签使用相同深度，资源仍按会话隔离。没有额外探测请求，也不修改原始解码结果。深入检查限制对象遍历量，调低档位后撤销页面挂钩并拒绝迟到的清单。
-- 「默认开启嗅探」默认打开。关闭后不观察媒体请求、不检查响应正文、不扫描页面图片；点击菜单「嗅探」后才启动当前页，并在观察器确认就绪后刷新该页。新页面、其他标签和私密容器不会因此开启嗅探。设置未送达扩展之前也不收集资源，关闭时清除已收集结果和活动响应探针。
-- 「录制播放内容」手动开启后刷新页面，捕获 MSE 实际追加的数据，分块写入现有认证加密存储；只保存实际加载的部分。结束或手动停止后成为下载项，后台停止录制，私密录制沿用私密下载隔离；DRM 内容拒绝录制。录制不会产生明文暂存文件。
-- 播放失败显示具体原因并提供重试。失效的普通媒体地址从当前标签寻找新签名；HLS 分片可从当前播放列表刷新签名后重试一次。跨域媒体只使用该标签实际捕获到的对应来源请求头；不向未捕获的来源转发 Cookie。服务器忽略 Range 时限制远程跳转，避免从头读取大文件。
-
-验证：`node tools/test_sniffer.cjs`；JVM 加密测试及原生下载、导出、离线预览、隔离测试位于 `app/src/test` 和 `app/src/androidTest`。媒体测试素材可用 `tools/generate_download_fixtures.py` 生成（依赖 imageio-ffmpeg）。原生测试仅在专用测试设备上执行，会清空测试安装的下载和私密空间。
-
-## 自定义菜单
-
-- 从菜单第二页的「自定义菜单」卡片、长按菜单功能或「设置 → 个性化 → 自定义菜单」进入；从菜单进入时，返回后重新打开菜单。页码行只保留居中的页码点。
-- 支持 1–3 页，每页 2×4 格，固定行 4 格；编辑和实际菜单共用尺寸、主题和文字开关。移除保留空位，退出编辑时收拢全空页。
-- 默认固定行为一键清除、设置、退出、收起。电源图标「退出」不弹确认，关闭所有普通和私密标签、关闭预览与相机、停止前台下载服务并移除浏览器任务；关闭自动清除时保存未完成下载的加密续传状态，开启时清除未完成项。升级会识别旧默认及新默认缺少退出的布局并迁移；其他自定义布局只在固定行空位补入退出，不挤占已有项目，恢复默认使用新布局。
-- 拖动交换或移到空位，拖到下方「可添加」区移除，拖回菜单即可添加；点按格子也可选择添加、移动或移除。没有加减角标；设置只允许在底部固定行内换位置，不能移除或与分页交换，旧布局自动修正。私密空间不在功能清单中。
-- 拖动时显示圆形图标与文字、预览交换动画和有效目标；松手才保存，取消则回原位，不弹出步骤通知。顶部可连续撤销最多 20 步，也可恢复默认。一键清除保留菜单布局。嗅探角标跟随功能位置，页码点只表示当前页。
-
-## 设置与网页翻译
-
-- 设置按搜索、个性化、网页、广告拦截、隐私与安全、Cookie 与清除、下载、关于分为两级；嗅探归入下载，软件图标归入个性化，返回先回上级。关于页版本连续点七次的隐藏入口不变。
-- 「隐私与安全」的「使用说明」默认收起，展开后说明仅 HTTPS、安全浏览、加密 DNS 和禁止截屏的用法与限制，包括 HTTP 回退、名单更新、DNS 回退和截屏保护的作用范围。
-- 「设置 → 搜索 → 快捷搜索」可修改或恢复引擎缩写。默认 `y`、`b`、`bd`、`sg`、`d`、`g`、`sp`、`br` 分别对应 Yandex、Bing、百度、搜狗、DuckDuckGo、Google、Startpage 和 Brave；输入缩写后加空格即可临时切换，输入框显示引擎名称，不改变全局默认，也不在输入时联网。普通地址栏和私密空间均支持。
-- 启动时通过 Gecko 的本地预热接口准备内容进程；首次搜索的加载状态忽略初始空白页回调。
-- Bing 预设直接使用 `cn.bing.com` 的搜索结果入口，省去从 `www.bing.com` 到该域名的跳转。
-- 内置 uBO 在规则加载完成并稳定 3 秒后保存规则快照，短时间使用也能为下次启动复用，避免反复重建规则。快照只包含过滤规则；规则未就绪时不生成，更新规则后仍按上游逻辑失效并重建。打包脚本会保留这项本地修改。
-- 菜单「翻译」使用 GeckoView 的本地整页翻译，继续处理动态加载内容。源语言和目标语言均在面板内展开列表选择。目标语言默认简体中文，提供手动、提示和自动方式，以及按语言排除和语言包管理；不保存网站翻译规则。
-- 首次翻译先显示内核报告的语言包大小，确认后才允许下载模型；有模型后可离线翻译。非英语语言可能经英语中转。底部翻译栏可显示原文、更正源语言；显示原文后当前页不立即自动重译。
-- 翻译设置提供常用语言包的安装、进度和删除。下载沿用 Gecko 官方接口，并准备目标语言所需模型；进度按内核确认完成的文件大小更新，尚无完成文件时显示动态进度条。
-
-## 软件图标
-
-- 「设置 → 个性化 → 软件图标」提供原黑底、白底、靛蓝、薄雾四种自适应图标，沿用 V 形与面纱图案。预设通过启动器别名切换，保留原 `.MainActivity` 启动组件名，真实浏览器 Activity 始终启用；旧系统先开启新入口再移除旧入口，Android 13 以上批量切换。
-- 自定义图片使用系统照片选择器，在内存中缩放和居中裁切为 512×512，仅将最终图标保存到不备份的应用目录；不保留原图或申请存储权限。图片仅通过用户点击「添加到桌面」后交给系统创建固定快捷方式，应用列表仍使用预设图标。快捷方式直接打开 Veil，不含浏览地址；切换预设时同步已有自定义快捷方式的所属入口。
-- 自定义图标和预设选择属于外观设置，一键清除不会重置。照片选择器打开期间暂停自动退出计时，私密空间仍按原有规则上锁。
-
-## 浏览器标识
-
-- 默认保持 Firefox 安卓。支持 Chrome 安卓、Safari iPhone/iPad、Chrome/Firefox Windows、Safari macOS 和自定义标识；手机和桌面布局随预设切换。
-- 设置修改全局默认；菜单修改当前标签的当前网站，关闭标签后失效。主动启用「记住此网站」才保存精确域名规则，一键清除会删除；私密空间不读写这份网站列表。
-- 可选「高仿真」同步平台、厂商和 Chrome 客户端提示，切换时自动刷新。默认不注册额外的请求处理器，浏览器内核仍为 Gecko。
-- 默认、手机、桌面和自定义标识按卡片分组，预设点选即生效；自定义字符串填写完成后确认。
-- 验证：`node tools/test_identity.cjs`，原生会话及请求头测试见 `BrowserIdentityTest`。
-
-## 私密空间
-
-- **进入**：在地址栏输入暗号并前往。输入的内容会先在本机由 Keystore 用 HMAC 校验；不是暗号的话，才按普通网址或搜索处理。
-- **网址与搜索**：私密空间顶部提供输入框，按「前往」或键盘确认后，在私密容器的新标签中打开网址或当前搜索引擎；输入时不发送请求，不保存搜索记录。
-- **设置或更改暗号**：设置 → 关于 → 在「版本」上连续点 7 次。首次设置时「当前暗号」留空。不管私密空间是否已经存在，这个面板的样子都一样，结果也只会显示「已保存」或「未保存」。
-- **加密**：数据用 AES-256-GCM 加密。数据密钥由两层密钥包裹，一层来自暗号经 Argon2id（64 MiB，2 轮）派生的密钥，另一层是 Android Keystore 里不可导出的硬件密钥。所以文件被拷走后，在别的设备上无法暴力破解。数据文件按 16 KiB 填充，文件大小不会暴露条目数量。
-- **隔离**：私密空间打开的标签页使用独立的 Cookie 容器。离开 Veil 时会自动锁定，并关闭这些标签页、清除它们的数据。
-- **风险**：暗号打错时，这段文字会被当成普通搜索词发给搜索引擎。请选一个你平时绝不会搜索的词。
+[GeckoView](https://mozilla.github.io/geckoview/) · [uBlock Origin](https://github.com/gorhill/uBlock) · [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp) · [CameraX](https://developer.android.com/media/camera/camerax) · [AndroidX Media3](https://github.com/androidx/media) · [Jetpack Compose](https://developer.android.com/compose) · [Bouncy Castle](https://www.bouncycastle.org/)
