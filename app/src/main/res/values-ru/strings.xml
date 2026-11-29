@@ -453,4 +453,7 @@
     <string name="ui_close_other_tabs">"Закрыть другие вкладки"</string>
     <string name="ui_close_tabs_to_right">"Закрыть вкладки справа"</string>
     <string name="ui_filter_tabs">"Фильтр вкладок"</string>
+    <string name="ui_find_in_page">"Поиск на странице"</string>
+    <string name="ui_find_previous">"Предыдущее совпадение"</string>
+    <string name="ui_find_next">"Следующее совпадение"</string>
 </resources>

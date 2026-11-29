@@ -453,4 +453,7 @@
     <string name="ui_close_other_tabs">"關閉其他分頁"</string>
     <string name="ui_close_tabs_to_right">"關閉右側分頁"</string>
     <string name="ui_filter_tabs">"篩選分頁"</string>
+    <string name="ui_find_in_page">"頁面內尋找"</string>
+    <string name="ui_find_previous">"上一個符合項目"</string>
+    <string name="ui_find_next">"下一個符合項目"</string>
 </resources>

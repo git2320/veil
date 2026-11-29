@@ -63,6 +63,39 @@ class AppState(context: Context) {
     private val captureLock = kotlinx.coroutines.sync.Mutex()
 
     var editing by mutableStateOf(false)
+    var finding by mutableStateOf(false)
+    var findQuery by mutableStateOf("")
+    var findCurrent by mutableIntStateOf(0)
+    var findTotal by mutableIntStateOf(0)
+    fun startFind() { finding = true; if (findQuery.isNotEmpty()) updateFind(findQuery) }
+    fun closeFind() {
+        finding = false
+        findQuery = ""
+        findCurrent = 0
+        findTotal = 0
+        browser.current?.session?.finder?.clear()
+    }
+    fun updateFind(query: String) {
+        findQuery = query
+        val finder = browser.current?.session?.finder ?: return
+        if (query.isEmpty()) {
+            findCurrent = 0; findTotal = 0; finder.clear(); return
+        }
+        finder.find(query, org.mozilla.geckoview.GeckoSession.FINDER_DISPLAY_HIGHLIGHT_ALL).accept { res ->
+            findCurrent = res?.current ?: 0
+            findTotal = res?.total ?: 0
+        }
+    }
+    fun stepFind(backwards: Boolean) {
+        val finder = browser.current?.session?.finder ?: return
+        if (findQuery.isEmpty()) return
+        val flags = org.mozilla.geckoview.GeckoSession.FINDER_DISPLAY_HIGHLIGHT_ALL or
+            (if (backwards) org.mozilla.geckoview.GeckoSession.FINDER_FIND_BACKWARDS else 0)
+        finder.find(null, flags).accept { res ->
+            findCurrent = res?.current ?: 0
+            findTotal = res?.total ?: 0
+        }
+    }
     var tabsOpen by mutableStateOf(false)
     var menuOpen by mutableStateOf(false)
     var menuEditorOpen by mutableStateOf(false)
@@ -311,6 +344,7 @@ class AppState(context: Context) {
         cancelExports?.invoke()
         downloads.wipe()
         closeScan()
+        closeFind()
         editing = false
         tabsOpen = false
         menuOpen = false

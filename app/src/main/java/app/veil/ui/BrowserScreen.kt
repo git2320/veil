@@ -38,6 +38,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Refresh
@@ -103,6 +105,8 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
     val backdrop = remember(layer) { VeilBackdrop(layer) }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(tab?.id,tab?.reader?.active) { if (tab?.reader?.active != true) app.readerSettingsOpen = false }
+    LaunchedEffect(tab?.id) { if (app.finding) app.closeFind() }
+    BackHandler(enabled = app.finding) { app.closeFind() }
     LaunchedEffect(app.downloads.notice?.id) {
         val task = app.downloads.notice ?: return@LaunchedEffect
         if (snackbar.showSnackbar(tr(R.string.ui_added_to_downloads), tr(R.string.ui_view), duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) app.openDownloads(task.vault)
@@ -132,6 +136,7 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
             }
             if (!floating && !b.fullscreen && !(imeVisible && pageOwnsIme)) {
                 Column(Modifier.background(c.surface).navigationBarsPadding()) {
+                    if (app.finding && !showHome) FindBar(app)
                     TranslationBar(app,tab)
                     ProgressLine(tab)
                     BottomBar(app, tab)
@@ -147,7 +152,7 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
                             modifier = Modifier.align(Alignment.Center).padding(horizontal = D.s6,vertical = D.s3))
                     }
                 } else GlassSurface(Modifier.width(chromeWidth),web = !showHome,shape = RoundedCornerShape(100.dp)) {
-                    Column { TranslationBar(app,tab); ProgressLine(tab); BottomBar(app,tab) }
+                    Column { if (app.finding && !showHome) FindBar(app); TranslationBar(app,tab); ProgressLine(tab); BottomBar(app,tab) }
                 }
             }
         }
@@ -264,6 +269,35 @@ private fun ProgressLine(tab: Tab?) {
         } else {
             Box(Modifier.fillMaxWidth().height(D.hairline).background(c.line))
         }
+    }
+}
+
+@Composable
+private fun FindBar(app: AppState) {
+    val c = C.c
+    Row(
+        Modifier.fillMaxWidth().height(D.bar).padding(horizontal = D.s2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FieldBox(Modifier.weight(1f)) {
+            PrivateField(
+                app.findQuery,
+                { app.updateFind(it) },
+                hint = tr(R.string.ui_find_in_page),
+                onAction = { app.stepFind(false) },
+            )
+        }
+        if (app.findQuery.isNotEmpty()) {
+            Text(
+                "${app.findCurrent}/${app.findTotal}",
+                style = T.caption,
+                color = c.textDim,
+                modifier = Modifier.padding(horizontal = D.s2),
+            )
+        }
+        IconBtn(Icons.Rounded.KeyboardArrowUp, tr(R.string.ui_find_previous), enabled = app.findTotal > 0, onClick = { app.stepFind(true) })
+        IconBtn(Icons.Rounded.KeyboardArrowDown, tr(R.string.ui_find_next), enabled = app.findTotal > 0, onClick = { app.stepFind(false) })
+        IconBtn(Icons.Rounded.Close, tr(R.string.ui_close), onClick = { app.closeFind() })
     }
 }
 

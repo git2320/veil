@@ -460,4 +460,7 @@
     <string name="ui_close_other_tabs">"Close other tabs"</string>
     <string name="ui_close_tabs_to_right">"Close tabs to the right"</string>
     <string name="ui_filter_tabs">"Filter tabs"</string>
+    <string name="ui_find_in_page">"Find in page"</string>
+    <string name="ui_find_previous">"Previous match"</string>
+    <string name="ui_find_next">"Next match"</string>
 </resources>
