@@ -476,4 +476,5 @@
     <string name="ui_background_audio">"Воспроизведение звука в фоне"</string>
     <string name="ui_download_location">"Папка загрузок"</string>
     <string name="ui_auto_save_to_download_location">"Автосохранение завершённых загрузок в папку"</string>
+    <string name="ui_folder_optional">"Папка или тег (необязательно)"</string>
 </resources>

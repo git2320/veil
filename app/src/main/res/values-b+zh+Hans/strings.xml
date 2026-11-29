@@ -476,4 +476,5 @@
     <string name="ui_background_audio">"后台音频播放"</string>
     <string name="ui_download_location">"自定义下载位置"</string>
     <string name="ui_auto_save_to_download_location">"下载完成后自动保存到文件夹"</string>
+    <string name="ui_folder_optional">"文件夹或标签（可选）"</string>
 </resources>

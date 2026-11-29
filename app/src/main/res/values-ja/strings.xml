@@ -476,4 +476,5 @@
     <string name="ui_background_audio">"バックグラウンド音声再生"</string>
     <string name="ui_download_location">"カスタムダウンロード先"</string>
     <string name="ui_auto_save_to_download_location">"完了したダウンロードをフォルダに自動保存"</string>
+    <string name="ui_folder_optional">"フォルダまたはタグ（任意）"</string>
 </resources>

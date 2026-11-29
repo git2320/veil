@@ -476,4 +476,5 @@
     <string name="ui_background_audio">"백그라운드 오디오 재생"</string>
     <string name="ui_download_location">"사용자 지정 다운로드 위치"</string>
     <string name="ui_auto_save_to_download_location">"완료된 다운로드를 폴더에 자동 저장"</string>
+    <string name="ui_folder_optional">"폴더 또는 태그(선택 사항)"</string>
 </resources>
