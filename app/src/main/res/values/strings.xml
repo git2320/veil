@@ -466,4 +466,5 @@
     <string name="ui_page_zoom">"Page zoom"</string>
     <string name="ui_set_as_default">"Set as default"</string>
     <string name="ui_edge_gestures">"Edge swipe navigation"</string>
+    <string name="ui_volume_key_paging">"Volume-key page turning"</string>
 </resources>

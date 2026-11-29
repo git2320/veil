@@ -37,6 +37,7 @@ class Prefs(context: Context) {
     var readerPaging by int("reader_paging",-1)
     var pageZoom by int("page_zoom", 100)
     var edgeGestures by bool("edge_gestures", true)
+    var volumeKeyPaging by bool("volume_key_paging", false)
     var appIcon by string("app_icon", "black")
     var engineId by string("engine", "yandex")
     /** JSON array of {id,name,template} */

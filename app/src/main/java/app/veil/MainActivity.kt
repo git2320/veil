@@ -249,7 +249,7 @@ class BrowserActivity : ComponentActivity(), Host {
             val tab = app.browser.current
             val readerPaging = tab?.reader?.active == true && (app.prefs.readerPaging == 1 || app.prefs.readerPaging < 0 && app.prefs.eink)
             if (event.action == android.view.KeyEvent.ACTION_DOWN && app.pageVisible && !app.browser.fullscreen && tab?.reader?.imageOpen != true &&
-                (readerPaging || app.prefs.eink && app.prefs.einkPaging == 1)) {
+                (readerPaging || app.prefs.eink && app.prefs.einkPaging == 1 || app.prefs.volumeKeyPaging)) {
                 if (tab?.reader?.page(if (code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) 1 else -1) == true) { pagingKey = code; return true }
             }
         }

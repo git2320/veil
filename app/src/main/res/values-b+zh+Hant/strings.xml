@@ -459,4 +459,5 @@
     <string name="ui_page_zoom">"頁面縮放"</string>
     <string name="ui_set_as_default">"設為預設"</string>
     <string name="ui_edge_gestures">"邊緣滑動導航"</string>
+    <string name="ui_volume_key_paging">"音量鍵翻頁"</string>
 </resources>

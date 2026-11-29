@@ -459,4 +459,5 @@
     <string name="ui_page_zoom">"페이지 확대/축소"</string>
     <string name="ui_set_as_default">"기본값으로 설정"</string>
     <string name="ui_edge_gestures">"가장자리 스와이프 탐색"</string>
+    <string name="ui_volume_key_paging">"볼륨 키로 페이지 넘기기"</string>
 </resources>

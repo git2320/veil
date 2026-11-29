@@ -459,4 +459,5 @@
     <string name="ui_page_zoom">"ページ拡大率"</string>
     <string name="ui_set_as_default">"既定に設定"</string>
     <string name="ui_edge_gestures">"エッジスワイプ操作"</string>
+    <string name="ui_volume_key_paging">"音量キーでページ送り"</string>
 </resources>
