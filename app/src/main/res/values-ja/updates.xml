@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="update_auto_check">"更新を自動確認"</string>
+    <string name="update_available_message">"Veil %1$s に更新できます。"</string>
+    <string name="update_view">"更新を確認"</string>
+    <string name="update_later">"後で"</string>
     <string name="update_mirrors">"ダウンロードミラー"</string>
     <string name="update_mirror_auto">"最速の接続先を自動選択"</string>
     <string name="update_mirror_direct">"GitHub に直接接続"</string>

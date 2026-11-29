@@ -12,10 +12,10 @@ android {
     defaultConfig {
         applicationId = "app.veil"
         minSdk = 26
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "app.veil.VeilTestRunner"
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.1.4"
+        versionCode = 8
+        versionName = "1.1.5"
         buildConfigField("String", "UPDATE_REPOSITORY", "\"xurdinge/veil\"")
         // Only arm64 is shipped: GeckoView carries ~60 MB of native code per ABI.
         ndk { abiFilters += "arm64-v8a" }

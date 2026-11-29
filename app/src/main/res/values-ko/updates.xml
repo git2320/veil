@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="update_auto_check">"업데이트 자동 확인"</string>
+    <string name="update_available_message">"Veil %1$s 업데이트를 사용할 수 있습니다."</string>
+    <string name="update_view">"업데이트 보기"</string>
+    <string name="update_later">"나중에"</string>
     <string name="update_mirrors">"다운로드 미러"</string>
     <string name="update_mirror_auto">"가장 빠른 경로 자동 선택"</string>
     <string name="update_mirror_direct">"GitHub 직접 연결"</string>

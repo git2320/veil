@@ -6,6 +6,8 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
+import android.graphics.drawable.ColorDrawable
+import android.app.ActivityManager
 import android.net.Uri
 import android.os.Bundle
 import android.app.Activity
@@ -25,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.lifecycle.lifecycleScope
 import androidx.core.graphics.scale
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -36,6 +40,7 @@ import app.veil.ui.BrowserScreen
 import app.veil.ui.theme.VeilTheme
 import app.veil.ui.theme.BinaryDisplay
 import app.veil.ui.theme.isDark
+import app.veil.ui.theme.resolveStyle
 import app.veil.vault.VaultCrypto
 import app.veil.download.DownloadTask
 import app.veil.download.DownloadService
@@ -59,6 +64,20 @@ class BrowserActivity : ComponentActivity(), Host {
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }
     private val app by lazy { (application as VeilApp).state }
+    private var automaticUpdateDelay: Job? = null
+    @Suppress("DEPRECATION")
+    private fun syncTaskAppearance() {
+        val p = app.prefs
+        val dark = p.theme == 2 || p.theme == 0 && resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val color = resolveStyle(dark,p.interfaceStyle,p.eink,p.glassTint/100f).colors.bg.toArgb()
+        window.setBackgroundDrawable(ColorDrawable(color))
+        val label = getString(R.string.app_name)
+        setTaskDescription(if (android.os.Build.VERSION.SDK_INT >= 33) ActivityManager.TaskDescription.Builder()
+            .setLabel(label).setIcon(app.icons.current.resource).setPrimaryColor(color).setBackgroundColor(color)
+            .setStatusBarColor(color).setNavigationBarColor(color).build()
+        else ActivityManager.TaskDescription(label,null as Bitmap?,color))
+    }
     private val exporter by lazy { Exporter(this, app.downloads.store) }
     private var exportTickets = emptyList<DownloadTask>()
     private var deleteAfterExport = false
@@ -101,6 +120,7 @@ class BrowserActivity : ComponentActivity(), Host {
         // The system grabs the recents thumbnail before our cover can draw, so on Android 13+
         // we opt out of live thumbnails entirely; recents then shows a plain Veil card.
         if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
+        syncTaskAppearance()
         // Keys exist on every install, so their presence says nothing about the private space.
         Thread { runCatching { VaultCrypto.ensureKeys() } }.start()
         app.browser.host = this
@@ -144,6 +164,7 @@ class BrowserActivity : ComponentActivity(), Host {
         setContent(parent = composition) {
             val dark = isDark(app.prefs.theme)
             VeilTheme(dark,app.prefs.interfaceStyle,app.prefs.eink,app.prefs.glassTint/100f,app.prefs.einkBinary && BinaryDisplay.supported) {
+                LaunchedEffect(dark,app.prefs.interfaceStyle,app.prefs.eink,app.prefs.appIcon) { syncTaskAppearance() }
                 LaunchedEffect(dark,app.prefs.eink,app.prefs.einkContrast,app.prefs.einkReducedMotion,AppLanguage.tag) { app.applyAppearance() }
                 LaunchedEffect(dark, app.scan != null, app.previewing) {
                     val style = if (dark || app.scan != null || app.previewing) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
@@ -187,6 +208,8 @@ class BrowserActivity : ComponentActivity(), Host {
     // ---- background blur ---------------------------------------------------------------
 
     override fun onPause() {
+        automaticUpdateDelay?.cancel(); app.updater.stopAutomaticCheck()
+        syncTaskAppearance()
         super.onPause()
         app.browser.tabs.filter { it.sniffer.recording }.forEach { it.sniffer.requestRecording(false) }
         // Cover first (synchronously), then swap in a blurred snapshot of the page if it
@@ -208,6 +231,8 @@ class BrowserActivity : ComponentActivity(), Host {
         super.onResume()
         app.shield = false
         app.shieldImage = null
+        automaticUpdateDelay?.cancel()
+        automaticUpdateDelay = lifecycleScope.launch { delay(2000); app.updater.checkAutomatically() }
     }
 
     private var pagingKey = 0

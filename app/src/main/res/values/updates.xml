@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="update_auto_check">"Automatically check for updates"</string>
+    <string name="update_available_message">"Veil %1$s is available."</string>
+    <string name="update_view">"View update"</string>
+    <string name="update_later">"Later"</string>
     <string name="update_mirrors">"Download mirrors"</string>
     <string name="update_mirror_auto">"Automatically choose fastest"</string>
     <string name="update_mirror_direct">"Direct GitHub"</string>

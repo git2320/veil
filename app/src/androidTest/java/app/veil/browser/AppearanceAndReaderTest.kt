@@ -10,6 +10,9 @@ import app.veil.*
 import app.veil.R
 import app.veil.ui.HomePage
 import app.veil.ui.theme.VeilTheme
+import app.veil.ui.theme.Light
+import app.veil.ui.theme.Dark
+import androidx.compose.ui.graphics.toArgb
 import app.veil.core.*
 import app.veil.download.FixtureServer
 import app.veil.ui.SettingsPage
@@ -118,11 +121,36 @@ class AppearanceAndReaderTest {
             delay(700); instrument.waitForIdleSync()
             screenshot("home-search-$ink-$dark")
             var target = find(tr(R.string.ui_search_or_enter_address))
-            assertNotNull("The home search prompt must be visible in ink=$ink dark=$dark",target)
+            assertNotNull("The empty home search control must remain accessible in ink=$ink dark=$dark",target)
+            assertNull("The home search control should have no visible prompt",find(tr(R.string.ui_search_or_enter_address),textOnly = true))
             while (target != null && !target.isClickable) target = target.parent
             assertTrue("The home search control must be actionable",target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true)
             await { app.editing }
         }
+    }
+
+    @Test fun recentsCoverAndWindowBackgroundFollowAppearanceWithoutPageSnapshots() = runBlocking<Unit> {
+        Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 33)
+        val manager = activity.getSystemService(android.app.ActivityManager::class.java)
+        fun color() = manager.appTasks.mapNotNull { it.taskInfo }.firstOrNull { it.taskId == activity.taskId }?.taskDescription?.backgroundColor
+        for (style in 0..1) for (ink in listOf(false,true)) for (dark in listOf(false,true)) {
+            val expected = when {
+                ink -> if (dark) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+                style == 1 -> if (dark) android.graphics.Color.BLACK else 0xfff2f2f7.toInt()
+                dark -> Dark.bg.toArgb()
+                else -> Light.bg.toArgb()
+            }
+            withContext(Dispatchers.Main) { app.prefs.interfaceStyle = style; app.prefs.eink = ink; app.prefs.theme = if (dark) 2 else 1 }
+            await { color() == expected }
+            withContext(Dispatchers.Main) {
+                assertEquals(expected,(activity.window.decorView.background as android.graphics.drawable.ColorDrawable).color)
+            }
+        }
+        assertTrue(instrument.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME))
+        await { app.shield }
+        assertEquals(android.graphics.Color.BLACK,color())
+        instrument.targetContext.startActivity(Intent(instrument.targetContext,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        await { !app.shield }
     }
 
     @Test fun readerRoundTripDoesNotReloadOrExecuteCopiedContent() = runBlocking<Unit> {

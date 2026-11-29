@@ -30,12 +30,22 @@ internal fun UpdateSettings(app: AppState) {
     }.orEmpty()) { app.settingsPage = SettingsPage.UPDATE_MIRRORS } }
 }
 
+@Composable internal fun AutomaticUpdateDialog(model: AppUpdater,onView: () -> Unit) {
+    val candidate = model.automaticPrompt ?: return
+    VeilAlertDialog(onDismissRequest = { model.dismissAutomaticPrompt() },
+        title = { Text(tr(R.string.update_new_version),style = T.title) },
+        text = { Text(tr(R.string.update_available_message,candidate.versionName),style = T.body) },
+        confirmButton = { VeilTextButton(onClick = { model.dismissAutomaticPrompt(); onView() }) { Text(tr(R.string.update_view)) } },
+        dismissButton = { VeilTextButton(onClick = { model.dismissAutomaticPrompt() }) { Text(tr(R.string.update_later)) } })
+}
+
 @Composable
 internal fun UpdateSettings(model: AppUpdater) {
     val context = LocalContext.current
     val c = C.c
     var canInstall by remember { mutableStateOf(context.packageManager.canRequestPackageInstalls()) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { canInstall = context.packageManager.canRequestPackageInstalls() }
+    if (model.hasAutomaticSettings) Group { SwitchRow(tr(R.string.update_auto_check),model.automaticChecksEnabled) { model.setAutomaticChecks(it) } }
     Group {
         ValueRow(tr(R.string.update_current_version),BuildConfig.VERSION_NAME,chevron = false,onClick = {})
         when (model.stage) {

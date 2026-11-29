@@ -19,6 +19,8 @@ class Prefs(context: Context) {
     var einkBinary by bool("eink_binary",false)
     var updateMirror by string("update_mirror","auto")
     var updateMirrorCustom by string("update_mirror_custom","")
+    var autoUpdateCheck by bool("auto_update_check",true)
+    var lastUpdateCheck by long("last_update_check",0L)
     var einkContrast by bool("eink_contrast",true)
     var einkReducedMotion by bool("eink_reduced_motion",true)
     var einkPaging by int("eink_paging",1)
@@ -74,6 +76,7 @@ class Prefs(context: Context) {
     var autoClearDelay by int("auto_clear_delay", 3)
 
     private fun int(key: String, def: Int) = pref(key, def, { k, d -> getInt(k, d) }, { k, v -> putInt(k, v) })
+    private fun long(key: String, def: Long) = pref(key, def, { k, d -> getLong(k, d) }, { k, v -> putLong(k, v) })
     private fun bool(key: String, def: Boolean) =
         pref(key, def, { k, d -> getBoolean(k, d) }, { k, v -> putBoolean(k, v) })
     private fun string(key: String, def: String) =

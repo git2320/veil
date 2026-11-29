@@ -142,10 +142,12 @@ Gradle 检查与 release 构建（以下是 PowerShell 写法，macOS / Linux �
 ```bash
 adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk
 adb -s emulator-5554 install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb -s emulator-5554 shell am instrument -w -e class app.veil.browser.LanguageSupportTest app.veil.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5554 shell am instrument -w -e class app.veil.browser.LanguageSupportTest app.veil.test/app.veil.VeilTestRunner
 ```
 
 部分测试会清空测试安装的下载和私密空间，勿指向真机。涉及界面变动时，另核验深浅色、大字体与横屏。新增应用文案必须按 [AGENTS.md](../AGENTS.md) 同步六份资源，使用语义资源编号与 `tr(R.string.…, args)`。
+
+`VeilTestRunner` 在界面测试期间临时关闭真实自动检查，结束后恢复原偏好，避免常规回归访问外网。自动检查测试使用隔离设置与本地传输替身；真实更新检查仍需显式传入相应用例参数。
 
 测试素材重建按需执行：
 

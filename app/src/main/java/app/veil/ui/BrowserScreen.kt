@@ -167,6 +167,13 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
         if (app.readerSettingsOpen) ReaderSettings(app)
         app.translations.tab?.takeIf { it in b.tabs }?.let { TranslationPanel(app,it) }
         b.requests.firstOrNull()?.let { RequestDialog(app, it) }
+        if (!app.shield && !app.editing && !app.settingsOpen && !app.menuOpen && !app.tabsOpen &&
+            !app.vaultOpen && !app.vaultSetupOpen && !app.unlocking && !app.previewing && app.scan == null &&
+            !app.menuEditorOpen && !app.sniffOpen && !app.downloadsOpen && !app.identitySettings && app.identityTab == null &&
+            !app.readerSettingsOpen && app.translations.tab == null && b.popup == null && !b.fullscreen &&
+            b.current?.vault != true && b.requests.isEmpty()) {
+            AutomaticUpdateDialog(app.updater) { app.settingsPage = SettingsPage.UPDATE; app.settingsOpen = true }
+        }
         if (app.unlocking) Box(Modifier.fillMaxSize().background(c.bg), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = c.textDim, strokeWidth = 2.dp, modifier = Modifier.size(D.icon))
         }
@@ -357,13 +364,13 @@ private fun TabCountButton(count: Int, onClick: () -> Unit) {
 @Composable
 private fun Shield(app: AppState) {
     val c = C.c
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(c.bg), contentAlignment = Alignment.Center) {
         val img = app.shieldImage.takeUnless { S.current.eink }
         if (img != null && Build.VERSION.SDK_INT >= 31) {
             Image(img, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().blur(32.dp))
             Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = 0.45f)))
         } else {
-            Box(Modifier.fillMaxSize().background(c.bg))
+            NativeStylePage { Box(Modifier.fillMaxSize()) }
         }
         VeilMark(Modifier.size(56.dp))
     }

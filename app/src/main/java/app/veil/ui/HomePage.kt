@@ -19,12 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -46,6 +42,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import app.veil.AppState
 import app.veil.ui.theme.C
 import app.veil.ui.theme.styleBorder
@@ -183,27 +181,15 @@ fun HomePage(app: AppState) {
 @Composable
 private fun HomeSearchBox(app: AppState) {
     val c = C.c
-    val content: @Composable RowScope.() -> Unit = {
-        Icon(Icons.Rounded.Search,null,tint = c.textDim,modifier = Modifier.size(D.icon))
-        Spacer(Modifier.width(D.s3))
-        Text(tr(R.string.ui_search_or_enter_address),style = T.body,color = c.textDim,
-            maxLines = 1,overflow = TextOverflow.Ellipsis,modifier = Modifier.weight(1f))
-    }
+    val control = Modifier.widthIn(max = 480.dp).fillMaxWidth().height(D.touch)
+        .semantics { contentDescription = tr(R.string.ui_search_or_enter_address) }
     if (S.current.material.glass) {
-        GlassSurface(Modifier.widthIn(max = 480.dp).fillMaxWidth().height(D.touch).clickable { app.editing = true },shape = RoundedCornerShape(100.dp)) {
-            Row(Modifier.align(Alignment.CenterStart).fillMaxWidth().padding(horizontal = D.s4),verticalAlignment = Alignment.CenterVertically,content = content)
-        }
+        GlassSurface(control.clickable { app.editing = true },shape = RoundedCornerShape(100.dp)) {}
         return
     }
-    Row(
-        Modifier
-            .widthIn(max = 480.dp)
-            .fillMaxWidth()
-            .height(D.touch)
+    Box(
+        control
             .styleSurface(c.pill,RoundedCornerShape(S.control),outline = S.current.eink)
             .clickable { app.editing = true }
-            .padding(horizontal = D.s4),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content,
     )
 }

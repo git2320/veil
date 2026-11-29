@@ -16,8 +16,28 @@ import java.io.File
 
 enum class UpdateStage { IDLE, CHECKING, CURRENT, AVAILABLE, DOWNLOADING, READY, FAILED }
 
-class AppUpdater internal constructor(private val context: Context, private val scope: CoroutineScope, private val source: UpdateSource) {
-    constructor(context: Context,scope: CoroutineScope,prefs: Prefs = Prefs(context)) : this(context,scope,GitHubUpdateSource(prefs))
+class AppUpdater internal constructor(private val context: Context, private val scope: CoroutineScope, private val source: UpdateSource,
+    private val prefs: Prefs? = null,private val now: () -> Long = System::currentTimeMillis) {
+    constructor(context: Context,scope: CoroutineScope,prefs: Prefs = Prefs(context)) : this(context,scope,GitHubUpdateSource(prefs),prefs)
+    val automaticChecksEnabled get() = prefs?.autoUpdateCheck ?: false
+    internal val hasAutomaticSettings get() = prefs != null
+    var automaticPrompt by mutableStateOf<UpdateRelease?>(null); private set
+    private var automaticChecking = false
+    private var checkGeneration = 0L
+    fun dismissAutomaticPrompt() { automaticPrompt = null }
+    fun setAutomaticChecks(enabled: Boolean) {
+        prefs?.autoUpdateCheck = enabled
+        if (enabled) checkAutomatically() else { dismissAutomaticPrompt(); stopAutomaticCheck() }
+    }
+    fun stopAutomaticCheck() { if (automaticChecking) cancel() }
+    fun checkAutomatically() {
+        val settings = prefs ?: return
+        if (!settings.autoUpdateCheck || stage in listOf(UpdateStage.CHECKING,UpdateStage.DOWNLOADING,UpdateStage.READY) ||
+            installing || testingMirrors || mirrors?.testing == true) return
+        val last = settings.lastUpdateCheck; val time = now()
+        if (last > 0 && time >= last && time-last < 24*60*60*1000L) return
+        check(automatic = true)
+    }
     val mirrors: UpdateMirrors? get() = (source as? GitHubUpdateSource)?.mirrors
     var testingMirrors by mutableStateOf(false); private set
     var mirrorError by mutableStateOf<Int?>(null); private set
@@ -52,25 +72,35 @@ class AppUpdater internal constructor(private val context: Context, private val 
     }
     fun cancelMirrorTest() { mirrorGeneration++; mirrorJob?.cancel(); mirrorJob = null; testingMirrors = false; mirrorError = null }
 
-    fun check() {
+    fun check() = check(automatic = false)
+    private fun check(automatic: Boolean) {
         if (stage == UpdateStage.CHECKING || stage == UpdateStage.DOWNLOADING || installing) return
         cancelMirrorTest()
+        val generation = ++checkGeneration
+        automaticChecking = automatic; automaticPrompt = null
         error = null; stage = UpdateStage.CHECKING; release = null; received = 0
         job = scope.launch {
             try {
                 val candidate = source.latest()
+                currentCoroutineContext().ensureActive()
+                prefs?.lastUpdateCheck = now()
                 if (candidate.versionCode <= BuildConfig.VERSION_CODE) stage = UpdateStage.CURRENT
                 else {
                     if (candidate.minSdk > Build.VERSION.SDK_INT) throw UnsupportedOperationException()
                     release = candidate; stage = UpdateStage.AVAILABLE
+                    if (automatic && automaticChecksEnabled) automaticPrompt = candidate
                 }
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { fail(when {
+            catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                if (automatic) { prefs?.lastUpdateCheck = now(); stage = UpdateStage.IDLE }
+                else fail(when {
                 e is UpdateHttpFailure && e.status == 404 -> R.string.update_no_release
                 e is UpdateHttpFailure && e.status in listOf(403,429) -> R.string.update_rate_limit
                 e is UnsupportedOperationException -> R.string.update_requires_newer_android
                 else -> R.string.update_check_failed
-            }) }
+                })
+            } finally { if (generation == checkGeneration) automaticChecking = false }
         }
     }
 
@@ -78,6 +108,7 @@ class AppUpdater internal constructor(private val context: Context, private val 
         val candidate = release ?: return
         if (stage != UpdateStage.AVAILABLE && stage != UpdateStage.FAILED) return
         cancelMirrorTest()
+        automaticPrompt = null
         error = null; received = 0; stage = UpdateStage.DOWNLOADING
         job = scope.launch {
             val partial = File(folder,"${java.util.UUID.randomUUID()}.part")
@@ -98,6 +129,8 @@ class AppUpdater internal constructor(private val context: Context, private val 
     }
 
     fun cancel() {
+        checkGeneration++
+        automaticChecking = false; automaticPrompt = null
         job?.cancel(); job = null
         stage = if (release == null) UpdateStage.IDLE else UpdateStage.AVAILABLE
         error = null; received = 0

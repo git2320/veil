@@ -155,8 +155,8 @@ class BinaryDisplayTest {
                 app.prefs.theme = if (dark) 2 else 1; app.prefs.eink = true; app.prefs.einkBinary = twoColors
                 app.prefs.einkContrast = true; app.applyAppearance()
             }
-            await { node { it.text?.toString() == tr(R.string.ui_search_or_enter_address) } != null }
-            touch(node { it.text?.toString() == tr(R.string.ui_search_or_enter_address) }!!)
+            await { node { it.contentDescription?.toString() == tr(R.string.ui_search_or_enter_address) } != null }
+            touch(node { it.contentDescription?.toString() == tr(R.string.ui_search_or_enter_address) }!!)
             await { app.editing && node { it.className?.toString() == "android.widget.EditText" } != null }
             val field = node { it.className?.toString() == "android.widget.EditText" }!!
             val args = android.os.Bundle().apply { putCharSequence(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,"${server.base}/page/search?q=ink") }
@@ -244,8 +244,8 @@ class BinaryDisplayTest {
         await { app.settingsPage == null }
         instrument.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
         await { !app.settingsOpen }
-        await { node { it.text?.toString() == tr(R.string.ui_search_or_enter_address) } != null }
-        touch(node { it.text?.toString() == tr(R.string.ui_search_or_enter_address) }!!)
+        await { node { it.contentDescription?.toString() == tr(R.string.ui_search_or_enter_address) } != null }
+        touch(node { it.contentDescription?.toString() == tr(R.string.ui_search_or_enter_address) }!!)
         await { node { it.className?.toString() == "android.widget.EditText" } != null }
         val args = android.os.Bundle().apply { putCharSequence(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,"veil browser") }
         assertTrue(node { it.className?.toString() == "android.widget.EditText" }!!.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SET_TEXT,args))

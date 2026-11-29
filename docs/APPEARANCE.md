@@ -90,7 +90,7 @@ python tools/check_locales.py
 安装到专用模拟器后运行：
 
 ```bash
-adb -s emulator-5554 shell am instrument -w -e class app.veil.browser.AppearanceAndReaderTest app.veil.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5554 shell am instrument -w -e class app.veil.browser.AppearanceAndReaderTest app.veil.test/app.veil.VeilTestRunner
 ```
 
 传入 `capture_appearance=true` 可保存模拟器截图；`probe_builtin_reader=true` 可重测内置阅读页。真实网络检查通过 `reader_live_urls` 显式传入逗号分隔的网址，默认测试使用本机素材，不依赖外部站点。

@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="update_auto_check">"Автоматическая проверка обновлений"</string>
+    <string name="update_available_message">"Доступна версия Veil %1$s."</string>
+    <string name="update_view">"Посмотреть обновление"</string>
+    <string name="update_later">"Позже"</string>
     <string name="update_mirrors">"Зеркала загрузки"</string>
     <string name="update_mirror_auto">"Автовыбор самого быстрого"</string>
     <string name="update_mirror_direct">"Напрямую с GitHub"</string>

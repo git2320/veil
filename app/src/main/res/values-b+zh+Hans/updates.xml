@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="update_auto_check">"自动检查更新"</string>
+    <string name="update_available_message">"Veil %1$s 已可更新。"</string>
+    <string name="update_view">"查看更新"</string>
+    <string name="update_later">"稍后"</string>
     <string name="update_mirrors">"下载镜像"</string>
     <string name="update_mirror_auto">"自动选择最快"</string>
     <string name="update_mirror_direct">"直连 GitHub"</string>
