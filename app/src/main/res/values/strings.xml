@@ -467,4 +467,7 @@
     <string name="ui_set_as_default">"Set as default"</string>
     <string name="ui_edge_gestures">"Edge swipe navigation"</string>
     <string name="ui_volume_key_paging">"Volume-key page turning"</string>
+    <string name="ui_read_aloud">"Read aloud"</string>
+    <string name="ui_tts_unavailable">"Text-to-speech is unavailable"</string>
+    <string name="ui_rate_x">"%1$sx"</string>
 </resources>

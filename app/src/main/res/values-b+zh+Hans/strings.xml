@@ -460,4 +460,7 @@
     <string name="ui_set_as_default">"设为默认"</string>
     <string name="ui_edge_gestures">"边缘滑动导航"</string>
     <string name="ui_volume_key_paging">"音量键翻页"</string>
+    <string name="ui_read_aloud">"朗读"</string>
+    <string name="ui_tts_unavailable">"语音朗读不可用"</string>
+    <string name="ui_rate_x">"%1$sx"</string>
 </resources>

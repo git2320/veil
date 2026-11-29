@@ -43,9 +43,13 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Warning
 import app.veil.ui.theme.VeilProgress as CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -106,7 +110,12 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
     val layer = rememberGraphicsLayer()
     val backdrop = remember(layer) { VeilBackdrop(layer) }
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(tab?.id,tab?.reader?.active) { if (tab?.reader?.active != true) app.readerSettingsOpen = false }
+    LaunchedEffect(tab?.id,tab?.reader?.active) {
+        if (tab?.reader?.active != true) {
+            app.readerSettingsOpen = false
+            app.tts.stop()
+        }
+    }
     LaunchedEffect(tab?.id) { if (app.finding) app.closeFind() }
     BackHandler(enabled = app.finding) { app.closeFind() }
     LaunchedEffect(app.downloads.notice?.id) {
@@ -165,6 +174,7 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
             }
             if (!floating && !b.fullscreen && !(imeVisible && pageOwnsIme)) {
                 Column(Modifier.background(c.surface).navigationBarsPadding()) {
+                    if (app.tts.speaking && tab?.reader?.active == true) TtsBar(app)
                     if (app.finding && !showHome) FindBar(app)
                     TranslationBar(app,tab)
                     ProgressLine(tab)
@@ -181,7 +191,11 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
                             modifier = Modifier.align(Alignment.Center).padding(horizontal = D.s6,vertical = D.s3))
                     }
                 } else GlassSurface(Modifier.width(chromeWidth),web = !showHome,shape = RoundedCornerShape(100.dp)) {
-                    Column { if (app.finding && !showHome) FindBar(app); TranslationBar(app,tab); ProgressLine(tab); BottomBar(app,tab) }
+                    Column {
+                        if (app.tts.speaking && tab?.reader?.active == true) TtsBar(app)
+                        if (app.finding && !showHome) FindBar(app)
+                        TranslationBar(app,tab); ProgressLine(tab); BottomBar(app,tab)
+                    }
                 }
             }
         }
@@ -303,6 +317,25 @@ private fun ProgressLine(tab: Tab?) {
 }
 
 @Composable
+private fun TtsBar(app: AppState) {
+    val c = C.c
+    val tts = app.tts
+    Row(
+        Modifier.fillMaxWidth().height(D.bar).padding(horizontal = D.s3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.VolumeUp, null, tint = c.accent, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(D.s2))
+        Text(tr(R.string.ui_read_aloud), style = T.bodyStrong, color = c.text, modifier = Modifier.weight(1f))
+        VeilTextButton(onClick = { tts.cycleRate() }, modifier = Modifier.heightIn(min = D.touch)) {
+            Text(tr(R.string.ui_rate_x, tts.rate.toString()), style = T.bodyStrong, color = c.accent)
+        }
+        IconBtn(if (tts.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (tts.paused) tr(R.string.ui_resume) else tr(R.string.ui_pause), onClick = { tts.togglePause() })
+        IconBtn(Icons.Rounded.Stop, tr(R.string.ui_stop), onClick = { tts.stop() })
+    }
+}
+
+@Composable
 private fun ZoomSheet(app: AppState, tab: Tab) {
     val c = C.c
     val z = tab.reader.zoomPercent
@@ -407,6 +440,7 @@ private fun BottomBar(app: AppState, tab: Tab?) {
             )
             if (onPage) {
                 if (tab!!.reader.active) {
+                    IconBtn(Icons.Rounded.VolumeUp,tr(R.string.ui_read_aloud),{ app.toggleReaderTts(tab) },size = D.touch,tint = if (app.tts.speaking) c.accent else c.textDim)
                     IconBtn(Icons.Rounded.TextFields,tr(R.string.reader_format),{ app.readerSettingsOpen = true },size = D.touch,tint = c.textDim,text = tr(R.string.reader_format_short))
                 } else if (tab.reader.available) {
                     IconBtn(Icons.AutoMirrored.Rounded.MenuBook,tr(R.string.reader_mode),{ tab.reader.toggle() },size = D.touch,tint = c.textDim)

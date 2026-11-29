@@ -35,6 +35,7 @@ class AppState(context: Context) {
     val bookmarks = Bookmarks(context)
     val vault = Vault(context)
     val browser = Browser(context, prefs)
+    val tts = app.veil.browser.ReaderTts(context)
     val translations = app.veil.browser.PageTranslations(prefs)
     val downloads = DownloadManager(context, prefs, vault)
     val scope: CoroutineScope = MainScope()
@@ -64,7 +65,27 @@ class AppState(context: Context) {
 
     var editing by mutableStateOf(false)
     var zoomOpen by mutableStateOf(false)
+    fun toggleReaderTts(tab: Tab) {
+        if (tts.speaking) {
+            tts.stop()
+            return
+        }
+        tab.reader.onExitReader = { tts.stop() }
+        tab.reader.requestText { chunks ->
+            tts.start(chunks) { browser.host?.toast(tr(R.string.ui_tts_unavailable)) }
+        }
+    }
     var finding by mutableStateOf(false)
+    fun toggleReaderTts(tab: Tab) {
+        if (tts.speaking) {
+            tts.stop()
+            return
+        }
+        tab.reader.onExitReader = { tts.stop() }
+        tab.reader.requestText { chunks ->
+            tts.start(chunks) { browser.host?.toast(tr(R.string.ui_tts_unavailable)) }
+        }
+    }
     var finding by mutableStateOf(false)
     var findQuery by mutableStateOf("")
     var findCurrent by mutableIntStateOf(0)
@@ -347,6 +368,7 @@ class AppState(context: Context) {
         downloads.wipe()
         closeScan()
         closeFind()
+        tts.stop()
         zoomOpen = false
         editing = false
         tabsOpen = false
@@ -360,6 +382,7 @@ class AppState(context: Context) {
     /** Leaving via back: close everything, but keep cookies if you chose to. */
     fun exit() {
         readerSettingsOpen = false; refreshJob?.cancel(); einkFlash = 0
+        tts.stop()
         updater.cancel()
         translations.tab = null
         if (menuEditorOpen) closeMenuEditor(reopen = false)

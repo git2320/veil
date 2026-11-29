@@ -460,4 +460,7 @@
     <string name="ui_set_as_default">"Сделать по умолчанию"</string>
     <string name="ui_edge_gestures">"Навигация свайпом от края"</string>
     <string name="ui_volume_key_paging">"Листание клавишами громкости"</string>
+    <string name="ui_read_aloud">"Читать вслух"</string>
+    <string name="ui_tts_unavailable">"Озвучивание текста недоступно"</string>
+    <string name="ui_rate_x">"%1$sx"</string>
 </resources>

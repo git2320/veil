@@ -253,6 +253,17 @@
       case "exit": exit(); break;
       case "closeImage": closeImage(); break;
       case "page": turn(message.direction < 0 ? -1 : 1); break;
+      case "extractText": {
+        if (!view?.pane) { send({type:"text", chunks:[]}); break; }
+        const nodes = view.pane.querySelectorAll("h1,h2,h3,h4,p,li,blockquote");
+        const chunks = [];
+        for (const n of nodes) {
+          const t = (n.textContent || "").trim();
+          if (t) chunks.push(t.slice(0, 3000));
+        }
+        send({type:"text", chunks});
+        break;
+      }
     }
   }
   function connect() {

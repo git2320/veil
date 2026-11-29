@@ -21,6 +21,8 @@ class PageTools(private val context: Context,private val prefs: Prefs) {
     var zoomPercent by mutableIntStateOf(prefs.pageZoom.coerceIn(50,200)); private set
     var onPageTurn: (() -> Unit)? = null
     var onError: (() -> Unit)? = null
+    var onExitReader: (() -> Unit)? = null
+    private var textCallback: ((List<String>) -> Unit)? = null
     private var port: WebExtension.Port? = null
     private var minutes = 1
 
@@ -39,7 +41,13 @@ class PageTools(private val context: Context,private val prefs: Prefs) {
                                 active = msg.optBoolean("active"); imageOpen = false; progress = 0f
                                 site = msg.optString("site").take(200)
                                 minutes = msg.optInt("minutes",1).coerceIn(1,10000)
-                                if (active) { collapsed = false; configure() }
+                                if (active) { collapsed = false; configure() } else onExitReader?.invoke()
+                            }
+                            "text" -> {
+                                val arr = msg.optJSONArray("chunks")
+                                val list = if (arr == null) emptyList() else List(arr.length()) { arr.optString(it) }
+                                textCallback?.invoke(list)
+                                textCallback = null
                             }
                             "progress" -> progress = msg.optDouble("value",0.0).toFloat().takeIf { it.isFinite() }?.coerceIn(0f,1f) ?: 0f
                             "image" -> imageOpen = msg.optBoolean("open")
@@ -60,7 +68,8 @@ class PageTools(private val context: Context,private val prefs: Prefs) {
             }
         },"veilPageTools")
     }
-    fun reset() { available = false; active = false; imageOpen = false; progress = 0f; collapsed = false; scrollY = 0f }
+    fun reset() { available = false; active = false; imageOpen = false; progress = 0f; collapsed = false; scrollY = 0f; textCallback = null; onExitReader?.invoke() }
+    fun requestText(cb: (List<String>) -> Unit) { textCallback = cb; send("extractText") }
     fun toggle() { if (active) send("exit") else if (available) send("enter") else onError?.invoke() }
     fun exit() { if (active) send("exit") }
     fun back() { send(if (imageOpen) "closeImage" else "exit") }
