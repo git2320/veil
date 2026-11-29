@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import app.veil.ui.theme.VeilTextButton as TextButton
+import app.veil.ui.theme.VeilOutlinedButton as OutlinedButton
+import app.veil.ui.theme.VeilButton as Button
+import app.veil.ui.theme.VeilProgress as CircularProgressIndicator
+import app.veil.ui.theme.VeilLinearProgress as LinearProgressIndicator
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -16,6 +21,7 @@ import app.veil.AppState
 import app.veil.browser.Tab
 import app.veil.core.Engine
 import app.veil.ui.theme.*
+import app.veil.ui.theme.VeilAlertDialog as AlertDialog
 import kotlinx.coroutines.launch
 import kotlin.math.ceil
 
@@ -32,7 +38,7 @@ fun TranslationSettings(app: AppState) {
     Group(tr(R.string.ui_downloaded_language_packs)) {
         model.models.filter { it.isDownloaded == true }.forEach { entry ->
             ListRow(model.label(entry.language.code),modifier = Modifier.heightIn(min = D.bar+D.s2),caption = "${ceil(entry.size / 1048576.0).toInt()} MB",trailing = {
-                OutlinedButton(enabled = model.download == null,onClick = { app.scope.launch { model.deleteModel(entry.language.code) } },shape = RoundedCornerShape(D.radiusS)) { Text(tr(R.string.ui_delete),color = C.c.danger) }
+                OutlinedButton(enabled = model.download == null,onClick = { app.scope.launch { model.deleteModel(entry.language.code) } },shape = RoundedCornerShape(S.card)) { Text(tr(R.string.ui_delete),color = C.c.danger) }
             })
         }
         if (model.busy) ListRow(tr(R.string.ui_loading))
@@ -47,7 +53,7 @@ fun TranslationSettings(app: AppState) {
             val failed = model.downloadErrors[code]
             Column {
                 ListRow(model.label(code),modifier = Modifier.heightIn(min = D.bar+D.s2),caption = failed ?: "${ceil(entry.size/1048576.0).toInt()} MB",trailing = {
-                    OutlinedButton(enabled = model.download == null,onClick = { app.scope.launch { model.installModel(code) } },shape = RoundedCornerShape(D.radiusS),
+                    OutlinedButton(enabled = model.download == null,onClick = { app.scope.launch { model.installModel(code) } },shape = RoundedCornerShape(S.card),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = C.c.accent)) {
                         Text(if (downloading != null) tr(R.string.ui_downloading) else if (failed != null) tr(R.string.ui_retry) else tr(R.string.ui_download_action))
                     }
@@ -82,6 +88,10 @@ fun TranslationSettings(app: AppState) {
 @Composable
 fun TranslationPanel(app: AppState, tab: Tab) {
     val model = app.translations; val c = C.c; val state = tab.translation; val scope = rememberCoroutineScope()
+    if (tab.reader.active) {
+        LaunchedEffect(tab) { model.tab = null; app.browser.host?.toast(tr(R.string.reader_translate_first)) }
+        return
+    }
     var source by remember(tab) { mutableStateOf(state.source) }
     var choosing by remember { mutableStateOf<String?>(null) }
     var bytes by remember { mutableStateOf<Long?>(null) }
@@ -103,7 +113,7 @@ fun TranslationPanel(app: AppState, tab: Tab) {
         if (model.error != null) ListRow(model.error ?: "")
         if (state.error != null) ListRow(state.error ?: "")
         Button(enabled = !checking && !model.busy && source.isNotBlank() && source != app.prefs.translationTarget,
-            modifier = Modifier.fillMaxWidth().padding(D.s4).heightIn(min = D.touch),shape = RoundedCornerShape(D.radiusS),onClick = {
+            modifier = Modifier.fillMaxWidth().padding(D.s4).heightIn(min = D.touch),shape = RoundedCornerShape(S.card),onClick = {
             checking = true
             val from = source; val to = app.prefs.translationTarget
             scope.launch {
@@ -131,7 +141,7 @@ fun TranslationPanel(app: AppState, tab: Tab) {
     }
     bytes?.let { size -> AlertDialog(onDismissRequest = { bytes = null },containerColor = c.surface,
         title = { Text(tr(R.string.ui_download_language_pack),style = T.title) },
-        text = { Text("${model.label(source)} → ${model.targetLabel} · ${ceil(size / 1048576.0).toInt()} MB",style = T.body) },
+        text = { StyleDialogWindow(); Text("${model.label(source)} → ${model.targetLabel} · ${ceil(size / 1048576.0).toInt()} MB",style = T.body) },
         confirmButton = { Button(onClick = { run(true) }) { Text(tr(R.string.ui_download_and_translate)) } },
         dismissButton = { TextButton(onClick = { bytes = null }) { Text(tr(R.string.ui_cancel)) } }) }
 }

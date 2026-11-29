@@ -14,8 +14,8 @@ android {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.1.0"
         buildConfigField("String", "UPDATE_REPOSITORY", "\"xurdinge/veil\"")
         // Only arm64 is shipped: GeckoView carries ~60 MB of native code per ABI.
         ndk { abiFilters += "arm64-v8a" }

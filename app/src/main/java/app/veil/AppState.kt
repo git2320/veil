@@ -39,6 +39,26 @@ class AppState(context: Context) {
     val downloads = DownloadManager(context, prefs, vault)
     val scope: CoroutineScope = MainScope()
     val updater = app.veil.update.AppUpdater(context,scope)
+    val einkDevice = app.veil.core.EinkDevices.matches(android.os.Build.MANUFACTURER,android.os.Build.BRAND,android.os.Build.MODEL)
+    var readerSettingsOpen by mutableStateOf(false)
+    var einkFlash by androidx.compose.runtime.mutableIntStateOf(0)
+        private set
+    private var pageTurns = 0
+    private var refreshJob: kotlinx.coroutines.Job? = null
+    fun updateReaders() { browser.tabs.forEach { it.reader.configure() } }
+    fun applyAppearance() {
+        if (!prefs.eink) { refreshJob?.cancel(); einkFlash = 0; pageTurns = 0 }
+        if (Engine.isReady) { Engine.applyTheme(prefs.theme); Engine.applyAppearance(prefs) }
+        updateReaders()
+    }
+    private fun onPageTurn() {
+        val interval = when (prefs.einkRefresh) { 1 -> 5; 2 -> 10; else -> return }
+        if (!prefs.eink || ++pageTurns % interval != 0 || refreshJob?.isActive == true || shield) return
+        refreshJob = scope.launch {
+            try { einkFlash = 1; kotlinx.coroutines.delay(120); einkFlash = 2; kotlinx.coroutines.delay(120) }
+            finally { einkFlash = 0 }
+        }
+    }
     private val captures = mutableMapOf<Long,DownloadTask>()
     private val captureLock = kotlinx.coroutines.sync.Mutex()
 
@@ -63,7 +83,7 @@ class AppState(context: Context) {
         if (settingsPage == app.veil.ui.SettingsPage.TRANSLATION) settingsPage = app.veil.ui.SettingsPage.WEB
         else if (settingsPage == app.veil.ui.SettingsPage.SHORTCUTS) settingsPage = app.veil.ui.SettingsPage.SEARCH
         else if (settingsPage == app.veil.ui.SettingsPage.SNIFF) settingsPage = app.veil.ui.SettingsPage.DOWNLOAD
-        else if (settingsPage == app.veil.ui.SettingsPage.ICONS) settingsPage = app.veil.ui.SettingsPage.APPEARANCE
+        else if (settingsPage == app.veil.ui.SettingsPage.ICONS || settingsPage == app.veil.ui.SettingsPage.EINK) settingsPage = app.veil.ui.SettingsPage.APPEARANCE
         else if (settingsPage != null) settingsPage = null else settingsOpen = false
     }
     var vaultOpen by mutableStateOf(false)
@@ -89,6 +109,7 @@ class AppState(context: Context) {
     var cancelExports: (() -> Unit)? = null
 
     init {
+        browser.onPageTurn = ::onPageTurn
         downloads.onStopCapture = { task -> captures.entries.firstOrNull { it.value === task }?.key?.let { id ->
             browser.tabs.firstOrNull { it.id == id }?.sniffer?.requestRecording(false)
         } }
@@ -219,7 +240,7 @@ class AppState(context: Context) {
         get() {
             val t = browser.current
             return t != null && !t.home && !editing && !tabsOpen && !menuOpen && !settingsOpen && !vaultOpen &&
-                !vaultSetupOpen && browser.popup == null && scan == null && !sniffOpen && !downloadsOpen && !downloadSettingsOpen && !previewing && !identitySettings && identityTab == null && !menuEditorOpen
+                !vaultSetupOpen && browser.popup == null && scan == null && !sniffOpen && !downloadsOpen && !downloadSettingsOpen && !previewing && !identitySettings && identityTab == null && !menuEditorOpen && !readerSettingsOpen
         }
 
     /**
@@ -260,6 +281,7 @@ class AppState(context: Context) {
     }
 
     fun lockVault() {
+        if (browser.current?.vault == true) readerSettingsOpen = false
         if (translations.tab?.vault == true) translations.tab = null
         if (identityTab?.vault == true) identityTab = null
         if (sniffTab?.vault == true) { sniffOpen = false; sniffTab = null }
@@ -277,6 +299,7 @@ class AppState(context: Context) {
 
     /** One tap: close every tab, wipe site data, lock the private space. */
     fun panic() {
+        readerSettingsOpen = false; refreshJob?.cancel(); einkFlash = 0
         translations.tab = null
         if (menuEditorOpen) closeMenuEditor(reopen = false)
         prefs.identitySites = "{}"
@@ -298,6 +321,7 @@ class AppState(context: Context) {
 
     /** Leaving via back: close everything, but keep cookies if you chose to. */
     fun exit() {
+        readerSettingsOpen = false; refreshJob?.cancel(); einkFlash = 0
         updater.cancel()
         translations.tab = null
         if (menuEditorOpen) closeMenuEditor(reopen = false)

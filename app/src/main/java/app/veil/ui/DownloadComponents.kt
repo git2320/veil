@@ -25,6 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.veil.browser.ResourceKind
 import app.veil.ui.theme.C
+import app.veil.ui.theme.styleBorder
+import app.veil.ui.theme.S
 import app.veil.ui.theme.D
 import app.veil.ui.theme.T
 import java.util.Locale
@@ -38,7 +40,7 @@ fun resourceIcon(kind: ResourceKind): ImageVector = when (kind) {
 
 @Composable
 fun ResourceTile(kind: ResourceKind) {
-    Box(Modifier.size(40.dp).clip(RoundedCornerShape(D.radiusS)).background(C.c.pill), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(40.dp).clip(RoundedCornerShape(S.card)).styleBorder().background(C.c.pill), contentAlignment = Alignment.Center) {
         Icon(resourceIcon(kind), null, tint = C.c.textDim, modifier = Modifier.size(D.icon))
     }
 }

@@ -1,5 +1,7 @@
 package app.veil.ui
 
+import app.veil.ui.theme.VeilTextButton as TextButton
+
 import app.veil.R
 import app.veil.core.tr
 import androidx.compose.foundation.background
@@ -56,8 +58,10 @@ import app.veil.core.Search
 import app.veil.core.SearchEngine
 import androidx.compose.material.icons.rounded.Edit
 import app.veil.ui.theme.C
+import app.veil.ui.theme.S
 import app.veil.ui.theme.D
 import app.veil.ui.theme.T
+import app.veil.ui.theme.*
 
 private val AUTO_CLEAR_DELAYS = listOf(3, 5)
 private val THEMES get() = listOf(tr(R.string.ui_follow_system), tr(R.string.ui_light), tr(R.string.ui_dark))
@@ -84,15 +88,9 @@ internal fun Group(title: String? = null, rows: @Composable () -> Unit) {
         modifier = Modifier.padding(start = D.s4 * 2, end = D.s4, top = D.s6, bottom = D.s2),
     )
     else Spacer(Modifier.height(D.s4))
-    Column(
-        Modifier
-            .padding(horizontal = D.s4)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(D.radiusS))
-            .background(c.surface)
-            .padding(vertical = D.s1),
-        verticalArrangement = Arrangement.spacedBy(D.s2),
-    ) { rows() }
+    GlassSurface(Modifier.padding(horizontal = D.s4).fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(vertical = D.s1),verticalArrangement = Arrangement.spacedBy(D.s2)) { rows() }
+    }
 }
 
 /** Title on the left, current value and a chevron on the right. */
@@ -186,12 +184,12 @@ internal fun EngineForm(app: AppState, engine: SearchEngine, onClose: () -> Unit
     var name by remember { mutableStateOf(engine.name) }
     var template by remember { mutableStateOf(engine.template) }
     var error by remember { mutableStateOf<String?>(null) }
-    androidx.compose.material3.AlertDialog(
+    VeilAlertDialog(
         onDismissRequest = onClose,
         containerColor = c.surface,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(D.radiusL),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(S.control),
         title = { Text(if (adding) tr(R.string.ui_add_search_engine) else tr(R.string.ui_edit_search_engine), style = T.title, color = c.text) },
-        text = {
+        text = { StyleDialogWindow();
             Column {
                 FieldBox { PrivateField(name, { name = it }, Modifier.fillMaxWidth(), hint = tr(R.string.ui_name), autoFocus = true) }
                 Spacer(Modifier.height(D.s2))
@@ -203,14 +201,14 @@ internal fun EngineForm(app: AppState, engine: SearchEngine, onClose: () -> Unit
             }
         },
         confirmButton = {
-            androidx.compose.material3.TextButton(onClick = {
+            TextButton(onClick = {
                 error = if (adding) Search.addCustom(app.prefs, name, template)
                 else Search.updateCustom(app.prefs, engine.id, name, template)
                 if (error == null) onClose()
             }) { Text(if (adding) tr(R.string.ui_add) else tr(R.string.ui_save), style = T.bodyStrong, color = c.accent) }
         },
         dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onClose) { Text(tr(R.string.ui_cancel), style = T.bodyStrong, color = c.textDim) }
+            TextButton(onClick = onClose) { Text(tr(R.string.ui_cancel), style = T.bodyStrong, color = c.textDim) }
         },
     )
 }

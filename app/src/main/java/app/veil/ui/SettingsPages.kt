@@ -10,9 +10,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.onSizeChanged
 import app.veil.AppState
 import app.veil.BuildConfig
 import app.veil.browser.BrowserIdentity
@@ -24,7 +26,7 @@ import kotlinx.coroutines.launch
 enum class SettingsPage(@param:androidx.annotation.StringRes private val titleId: Int) {
     SEARCH(R.string.ui_search), APPEARANCE(R.string.ui_personalization), WEB(R.string.ui_web), ADBLOCK(R.string.ui_ad_blocking),
     PRIVACY(R.string.ui_privacy_and_security), DATA(R.string.ui_cookies_and_clearing), DOWNLOAD(R.string.ui_downloads), ABOUT(R.string.ui_about), TRANSLATION(R.string.ui_page_translation), SHORTCUTS(R.string.ui_quick_search), SNIFF(R.string.ui_sniffer), ICONS(R.string.ui_app_icon), UPDATE(R.string.update_title)
-;
+    , EINK(R.string.eink_settings);
     val title: String get() = tr(titleId)
 }
 
@@ -36,10 +38,16 @@ fun SettingsScreen(app: AppState) {
     var picker by remember { mutableStateOf<String?>(null) }
     var engineForm by remember { mutableStateOf<SearchEngine?>(null) }
     var taps by remember { mutableIntStateOf(0) }; var lastTap by remember { mutableLongStateOf(0L) }
-    Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding()) {
-        TopBar(page?.title ?: tr(R.string.ui_settings), { app.backSettings() })
+    val scroll = remember(page) { androidx.compose.foundation.ScrollState(0) }
+    val glass = S.current.material.glass
+    var titleHeight by remember(page,glass) { mutableIntStateOf(0) }
+    val title = page?.title ?: tr(R.string.ui_settings)
+    NativeStylePage {
+    Column(Modifier.fillMaxSize().background(if (glass) androidx.compose.ui.graphics.Color.Transparent else c.bg).statusBarsPadding().navigationBarsPadding()) {
+        TopBar(if (glass && (titleHeight == 0 || scroll.value < titleHeight)) "" else title, { app.backSettings() })
         key(page) {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Column(Modifier.weight(1f).verticalScroll(scroll)) {
+                if (glass) Text(title,style = T.large,color = c.text,modifier = Modifier.padding(horizontal = D.s6,vertical = D.s2).onSizeChanged { titleHeight = it.height })
                 if (page == null) {
                     val groups = listOf(
                         listOf(SettingsPage.SEARCH to Icons.Rounded.Search,SettingsPage.APPEARANCE to Icons.Rounded.Palette,
@@ -59,13 +67,8 @@ fun SettingsScreen(app: AppState) {
                         ValueRow(tr(R.string.ui_quick_search),"") { app.settingsPage = SettingsPage.SHORTCUTS }
                         SwitchRow(tr(R.string.ui_clear_search_engine_cookies),p.clearSearchCookies) { p.clearSearchCookies = it; if (it) Engine.clearSearchCookies(p) }
                     }
-                    SettingsPage.APPEARANCE -> Group {
-                        ValueRow(tr(R.string.ui_app_language),AppLanguage.current.label) { picker = "language" }
-                        ValueRow(tr(R.string.ui_theme),themes[p.theme.coerceIn(0,2)]) { picker = "theme" }
-                        SwitchRow(tr(R.string.ui_show_menu_labels),p.menuLabels) { p.menuLabels = it }
-                        ValueRow(tr(R.string.ui_customize_menu),"") { app.openMenuEditor() }
-                        ValueRow(tr(R.string.ui_app_icon),app.icons.current.label) { app.settingsPage = SettingsPage.ICONS }
-                    }
+                    SettingsPage.APPEARANCE -> AppearanceSettings(app,{ picker = "language" },{ picker = "theme" })
+                    SettingsPage.EINK -> EinkSettings(app)
                     SettingsPage.WEB -> Group {
                         ValueRow(tr(R.string.ui_user_agent),BrowserIdentity.global(p).label) { app.identitySettings = true }
                         ValueRow(tr(R.string.ui_page_translation),app.translations.targetLabel) { app.settingsPage = SettingsPage.TRANSLATION }
@@ -121,10 +124,11 @@ fun SettingsScreen(app: AppState) {
                 app.downloads.onChanged?.invoke()
             }
         }
-        "theme" -> PickDialog(tr(R.string.ui_theme),themes,p.theme,{ picker = null }) { p.theme = it; Engine.applyTheme(it) }
+        "theme" -> PickDialog(tr(R.string.ui_theme),themes,p.theme,{ picker = null }) { p.theme = it; app.applyAppearance() }
         "doh" -> PickDialog(tr(R.string.ui_encrypted_dns),Engine.DOH_PROVIDERS.map { it.name },p.doh,{ picker = null }) { p.doh = it; Engine.applyDoh(it) }
         "delay" -> PickDialog(tr(R.string.ui_delay),listOf(tr(R.string.ui_3_s),tr(R.string.ui_5_s)),if (p.autoClearDelay == 5) 1 else 0,{ picker = null }) { p.autoClearDelay = if (it == 0) 3 else 5 }
         "engine" -> EngineDialog(app,{ picker = null }) { e -> picker = null; engineForm = e ?: SearchEngine("","","https://",custom = true) }
     }
     engineForm?.let { EngineForm(app,it) { engineForm = null } }
+    }
 }

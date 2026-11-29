@@ -99,7 +99,10 @@ object AppLanguage {
         val context = checkNotNull(localizedContext) { "AppLanguage must be initialized by VeilApp" }
         return if (args.isEmpty()) context.getString(id) else context.getString(id,*args)
     }
+    internal fun quantity(@androidx.annotation.PluralsRes id: Int,count: Int,args: Array<out Any>): String =
+        requireNotNull(localizedContext).resources.getQuantityString(id,count,*args)
 }
 
 /** Snapshot-aware resource access also supports labels and errors outside Compose. */
 fun tr(@StringRes id: Int, vararg args: Any): String = AppLanguage.text(id,args)
+fun trQuantity(@androidx.annotation.PluralsRes id: Int,count: Int,vararg args: Any): String = AppLanguage.quantity(id,count,args)

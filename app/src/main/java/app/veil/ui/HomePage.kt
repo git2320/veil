@@ -47,8 +47,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.veil.AppState
 import app.veil.ui.theme.C
+import app.veil.ui.theme.styleBorder
+import app.veil.ui.theme.S
 import app.veil.ui.theme.D
 import app.veil.ui.theme.T
+import app.veil.ui.theme.*
+import androidx.compose.foundation.shape.CircleShape
+import app.veil.ui.theme.VeilTextButton as TextButton
 
 /** The Veil mark: a "V" under a soft arch. Same geometry as the launcher icon (units of 108). */
 @Composable
@@ -90,7 +95,8 @@ fun HomePage(app: AppState) {
     val c = C.c
     val items = app.bookmarks.items
     var editing by remember { mutableStateOf<Bookmark?>(null) }
-    BoxWithConstraints(Modifier.fillMaxSize().background(c.bg)) {
+    NativeStylePage {
+    BoxWithConstraints(Modifier.fillMaxSize().background(if (S.current.material.glass) androidx.compose.ui.graphics.Color.Transparent else c.bg)) {
         val header = HOME_MARK + HOME_GAP + D.touch
         // Same spot as BiasAlignment(0, -0.3) would give for the header alone.
         val top = ((maxHeight - header) * 0.35f).coerceAtLeast(D.s6)
@@ -113,7 +119,7 @@ fun HomePage(app: AppState) {
                             Column(
                                 Modifier
                                     .width(HOME_CELL)
-                                    .clip(RoundedCornerShape(D.radiusS))
+                                    .clip(RoundedCornerShape(S.card)).styleBorder()
                                     .combinedClickable(
                                         onClick = { app.browser.open(bm.url) },
                                         onLongClick = { editing = bm },
@@ -141,8 +147,20 @@ fun HomePage(app: AppState) {
             }
             Spacer(Modifier.height(D.s6))
         }
-        IconBtn(VeilIcons.Scan, tr(R.string.ui_scan), onClick = { app.startScan() },
+        if (S.current.material.glass) GlassSurface(Modifier.align(Alignment.TopEnd).padding(D.s2).size(D.touch),shape = CircleShape) {
+            IconBtn(VeilIcons.Scan,tr(R.string.ui_scan),{ app.startScan() })
+        } else IconBtn(VeilIcons.Scan, tr(R.string.ui_scan), onClick = { app.startScan() },
             modifier = Modifier.align(Alignment.TopEnd).padding(D.s2))
+        if (app.einkDevice && !app.prefs.einkPromptSeen) GlassSurface(Modifier.align(Alignment.BottomCenter).padding(D.s4).fillMaxWidth()) {
+            Column(Modifier.padding(D.s4)) {
+                Text(tr(R.string.eink_prompt),style = T.body,color = c.text)
+                Row {
+                    TextButton(onClick = { app.prefs.eink = true; app.prefs.einkPromptSeen = true; app.applyAppearance() }) { Text(tr(R.string.eink_enable)) }
+                    TextButton(onClick = { app.prefs.einkPromptSeen = true }) { Text(tr(R.string.eink_dismiss)) }
+                }
+            }
+        }
+    }
     }
     editing?.let { bm ->
         EditLinkDialog(
@@ -164,12 +182,22 @@ fun HomePage(app: AppState) {
 @Composable
 private fun HomeSearchBox(app: AppState) {
     val c = C.c
+    if (S.current.material.glass) {
+        GlassSurface(Modifier.widthIn(max = 480.dp).fillMaxWidth().height(D.touch).clickable { app.editing = true },shape = RoundedCornerShape(100.dp)) {
+            Row(Modifier.align(Alignment.CenterStart).padding(horizontal = D.s4),verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Search,null,tint = c.textDim,modifier = Modifier.size(D.icon))
+                Spacer(Modifier.width(D.s3))
+                Text(tr(R.string.ui_search_or_enter_address),style = T.body,color = c.textDim)
+            }
+        }
+        return
+    }
     Row(
         Modifier
             .widthIn(max = 480.dp)
             .fillMaxWidth()
             .height(D.touch)
-            .clip(RoundedCornerShape(D.radiusL))
+            .clip(RoundedCornerShape(S.control))
             .background(c.pill)
             .clickable { app.editing = true }
             .padding(horizontal = D.s4),

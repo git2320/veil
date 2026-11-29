@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,8 +45,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import app.veil.AppState
 import app.veil.core.Search
 import app.veil.ui.theme.C
+import app.veil.ui.theme.styleBorder
+import app.veil.ui.theme.S
 import app.veil.ui.theme.D
 import app.veil.ui.theme.T
+import app.veil.ui.theme.GlassSurface
 
 /**
  * Full-screen address input. Suggestions come only from your own bookmarks on the device;
@@ -115,15 +119,7 @@ fun AddressEditor(app: AppState) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(D.s1),
         ) {
-            Row(
-                Modifier
-                    .weight(1f)
-                    .height(D.pill)
-                    .clip(RoundedCornerShape(D.radiusL))
-                    .background(c.pill)
-                    .padding(start = D.s3),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            AddressInputSurface(Modifier.weight(1f)) {
                 Icon(Icons.Rounded.Search, null, tint = c.textDim, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(D.s2))
                 if (quickEngine != null) Text(engine.name,style = T.caption,color = c.accent,maxLines = 1,overflow = TextOverflow.Ellipsis,
@@ -161,7 +157,7 @@ fun AddressEditor(app: AppState) {
                         style = T.bodyStrong,
                         color = c.accent,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(D.radiusS))
+                            .clip(RoundedCornerShape(S.card)).styleBorder()
                             .clickable { close() }
                             .padding(horizontal = D.s2, vertical = D.s3),
                     )
@@ -180,4 +176,12 @@ fun AddressEditor(app: AppState) {
             }
         }
     }
+}
+
+@Composable private fun AddressInputSurface(modifier: Modifier,content: @Composable RowScope.() -> Unit) {
+    val shape = RoundedCornerShape(S.control)
+    if (S.current.material.glass) GlassSurface(modifier.height(D.pill),shape = shape) {
+        Row(Modifier.padding(start = D.s3),verticalAlignment = Alignment.CenterVertically,content = content)
+    } else Row(modifier.height(D.pill).clip(shape).styleBorder(shape).background(C.c.pill).padding(start = D.s3),
+        verticalAlignment = Alignment.CenterVertically,content = content)
 }

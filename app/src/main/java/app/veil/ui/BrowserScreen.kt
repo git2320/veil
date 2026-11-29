@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +29,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -38,14 +43,14 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.CircularProgressIndicator
+import app.veil.ui.theme.VeilProgress as CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.LinearProgressIndicator
+import app.veil.ui.theme.VeilLinearProgress as LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -54,12 +59,19 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import app.veil.ui.theme.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -67,6 +79,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import app.veil.AppState
 import app.veil.browser.Tab
 import app.veil.ui.theme.C
+import app.veil.ui.theme.S
 import app.veil.ui.theme.D
 import app.veil.ui.theme.T
 import org.mozilla.geckoview.GeckoView
@@ -77,9 +90,16 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
     val c = C.c
     val b = app.browser
     val tab = b.current
-    val showHome = tab == null || tab.home || tab.covering
+    val showHome = tab == null || tab.home || tab.covering && !tab.reader.active
     val imeVisible = WindowInsets.isImeVisible
+    val floating = S.current.chrome.floating
+    val collapsed = floating && !showHome && tab?.reader?.collapsed == true && !app.editing && !app.readerSettingsOpen
+    val expandedWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() - D.s4*2 }.coerceIn(D.touch,MenuMetrics.maxWidth)
+    val chromeWidth by animateDpAsState(if (collapsed) minOf(expandedWidth,240.dp) else expandedWidth,S.current.motion.springSpec())
+    val layer = rememberGraphicsLayer()
+    val backdrop = remember(layer) { VeilBackdrop(layer) }
     val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(tab?.id,tab?.reader?.active) { if (tab?.reader?.active != true) app.readerSettingsOpen = false }
     LaunchedEffect(app.downloads.notice?.id) {
         val task = app.downloads.notice ?: return@LaunchedEffect
         if (snackbar.showSnackbar(tr(R.string.ui_added_to_downloads), tr(R.string.ui_view), duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) app.openDownloads(task.vault)
@@ -94,6 +114,7 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
         if (app.editing) pageOwnsIme = false else if (!imeVisible) pageOwnsIme = true
     }
 
+    CompositionLocalProvider(LocalVeilBackdrop provides if (floating && showHome) backdrop else null) {
     Box(Modifier.fillMaxSize().background(c.bg)) {
         Box(Modifier.fillMaxSize().padding(top = if (exportProgress != null) D.touch + D.s1 else 0.dp)) {
         Column(
@@ -104,9 +125,9 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
         ) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 GeckoHost(app)
-                if (showHome) HomePage(app)
+                if (showHome) Box(Modifier.fillMaxSize().recordVeilBackdrop(if (floating) backdrop else null)) { HomePage(app) }
             }
-            if (!b.fullscreen && !(imeVisible && pageOwnsIme)) {
+            if (!floating && !b.fullscreen && !(imeVisible && pageOwnsIme)) {
                 Column(Modifier.background(c.surface).navigationBarsPadding()) {
                     TranslationBar(app,tab)
                     ProgressLine(tab)
@@ -114,6 +135,20 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
                 }
             }
         }
+
+        if (floating && !b.fullscreen && !(imeVisible && pageOwnsIme)) {
+            Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(D.s4)) {
+                if (collapsed && tab != null) {
+                    GlassSurface(Modifier.width(chromeWidth).heightIn(min = D.touch).semantics { contentDescription = tr(R.string.chrome_expand) }.clickable { tab.reader.expandChrome() },web = true,shape = RoundedCornerShape(100.dp)) {
+                        Text(tab.host,style = T.bodyStrong,color = c.text,maxLines = 1,overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.align(Alignment.Center).padding(horizontal = D.s6,vertical = D.s3))
+                    }
+                } else GlassSurface(Modifier.width(chromeWidth),web = !showHome,shape = RoundedCornerShape(100.dp)) {
+                    Column { TranslationBar(app,tab); ProgressLine(tab); BottomBar(app,tab) }
+                }
+            }
+        }
+        if (tab?.reader?.active == true) Box(Modifier.align(Alignment.TopStart).statusBarsPadding().fillMaxWidth(tab.reader.progress.coerceIn(0f,1f)).height(2.dp).background(c.accent))
 
         if (app.editing) AddressEditor(app)
         if (app.tabsOpen) TabsSheet(app)
@@ -126,6 +161,7 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
         AnimatedVisibility(app.settingsOpen, enter = fadeIn(), exit = fadeOut()) { SettingsScreen(app) }
         if (app.identitySettings || app.identityTab != null) IdentitySheet(app, app.identityTab)
         if (app.menuEditorOpen) MenuEditorScreen(app)
+        if (app.readerSettingsOpen) ReaderSettings(app)
         app.translations.tab?.takeIf { it in b.tabs }?.let { TranslationPanel(app,it) }
         b.requests.firstOrNull()?.let { RequestDialog(app, it) }
         if (app.unlocking) Box(Modifier.fillMaxSize().background(c.bg), contentAlignment = Alignment.Center) {
@@ -146,6 +182,8 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
             }
         }
         if (app.shield) Shield(app)
+        if (app.einkFlash != 0 && app.prefs.eink) Box(Modifier.fillMaxSize().background(if (app.einkFlash == 1) androidx.compose.ui.graphics.Color.Black else androidx.compose.ui.graphics.Color.White))
+    }
     }
 
     // Back: close overlays first, then page history, then the tab; on the empty home page,
@@ -154,6 +192,7 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
     BackHandler(enabled = true) {
         when {
             app.menuEditorOpen -> app.closeMenuEditor()
+            app.readerSettingsOpen -> app.readerSettingsOpen = false
             app.previewing -> app.closePreview()
             app.settingsOpen && app.settingsPage != null -> app.backSettings()
             app.downloadsOpen -> app.downloadsOpen = false
@@ -202,11 +241,12 @@ private fun GeckoHost(app: AppState) {
 @Composable
 private fun ProgressLine(tab: Tab?) {
     val c = C.c
+    val eink = S.current.eink
     Box(Modifier.fillMaxWidth().height(2.dp)) {
         if (tab != null && tab.loading && !tab.home) {
             Box(
                 Modifier
-                    .fillMaxWidth(tab.progress.coerceIn(5, 100) / 100f)
+                    .fillMaxWidth((if (eink) ((tab.progress.coerceIn(1,100)+24)/25)*25 else tab.progress.coerceIn(5,100))/100f)
                     .height(2.dp)
                     .background(c.accent),
             )
@@ -228,8 +268,8 @@ private fun BottomBar(app: AppState, tab: Tab?) {
         Row(
             Modifier
                 .weight(1f)
-                .height(D.pill)
-                .clip(RoundedCornerShape(D.radiusL))
+                .height(if (tab?.reader?.available == true || tab?.reader?.active == true) D.touch else D.pill)
+                .clip(RoundedCornerShape(S.control))
                 .background(c.pill)
                 .clickable { app.editing = true }
                 .padding(start = D.s3),
@@ -248,7 +288,7 @@ private fun BottomBar(app: AppState, tab: Tab?) {
             )
             Spacer(Modifier.width(D.s2))
             Text(
-                if (onPage) tab!!.title.ifBlank { tab.host } else tr(R.string.ui_search_or_enter_address),
+                if (tab?.reader?.active == true) tr(R.string.reader_status,tab.reader.site) else if (onPage) tab!!.title.ifBlank { tab.host } else tr(R.string.ui_search_or_enter_address),
                 style = T.body,
                 color = if (onPage) c.text else c.textDim,
                 maxLines = 1,
@@ -256,11 +296,16 @@ private fun BottomBar(app: AppState, tab: Tab?) {
                 modifier = Modifier.weight(1f),
             )
             if (onPage) {
+                if (tab!!.reader.active) {
+                    IconBtn(Icons.Rounded.TextFields,tr(R.string.reader_format),{ app.readerSettingsOpen = true },size = D.touch,tint = c.textDim,text = tr(R.string.reader_format_short))
+                } else if (tab.reader.available) {
+                    IconBtn(Icons.AutoMirrored.Rounded.MenuBook,tr(R.string.reader_mode),{ tab.reader.toggle() },size = D.touch,tint = c.textDim)
+                }
                 IconBtn(
-                    if (tab!!.loading) Icons.Rounded.Close else Icons.Rounded.Refresh,
-                    if (tab.loading) tr(R.string.ui_stop) else tr(R.string.ui_reload),
-                    onClick = { if (tab.loading) tab.session.stop() else tab.session.reload() },
-                    size = D.pill,
+                    if (tab.reader.active || tab.loading) Icons.Rounded.Close else Icons.Rounded.Refresh,
+                    if (tab.reader.active) tr(R.string.reader_exit) else if (tab.loading) tr(R.string.ui_stop) else tr(R.string.ui_reload),
+                    onClick = { if (tab.reader.active) tab.reader.exit() else if (tab.loading) tab.session.stop() else tab.session.reload() },
+                    size = if (tab.reader.available || tab.reader.active) D.touch else D.pill,
                     tint = c.textDim,
                 )
             } else {
@@ -285,7 +330,7 @@ private fun BottomBar(app: AppState, tab: Tab?) {
 private fun TabCountButton(count: Int, onClick: () -> Unit) {
     val c = C.c
     Box(
-        Modifier.size(D.touch).clip(RoundedCornerShape(D.radiusS)).clickable(onClick = onClick),
+        Modifier.size(D.touch).clip(RoundedCornerShape(S.card)).styleBorder().clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -307,7 +352,7 @@ private fun TabCountButton(count: Int, onClick: () -> Unit) {
 private fun Shield(app: AppState) {
     val c = C.c
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        val img = app.shieldImage
+        val img = app.shieldImage.takeUnless { S.current.eink }
         if (img != null && Build.VERSION.SDK_INT >= 31) {
             Image(img, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().blur(32.dp))
             Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = 0.45f)))

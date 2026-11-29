@@ -23,6 +23,7 @@ import org.mozilla.geckoview.WebExtensionController
  * Created lazily from the Activity: GeckoView child processes also run Application.onCreate.
  */
 object Engine {
+    private lateinit var appContext: Context
     private const val TAG = "VeilEngine"
     const val UBO_ID = "uBlock0@raymondhill.net"
     private const val UBO_URI = "resource://android/assets/extensions/ublock/"
@@ -48,6 +49,7 @@ object Engine {
 
     fun init(context: Context, prefs: Prefs) {
         if (isReady) return
+        appContext = context.applicationContext
         val settings = GeckoRuntimeSettings.Builder()
             .contentBlocking(contentBlocking(prefs))
             .preferredColorScheme(colorScheme(prefs.theme))
@@ -77,6 +79,7 @@ object Engine {
         runtime = GeckoRuntime.create(context.applicationContext, settings)
         runtime.warmUp()
         applyHardeningPrefs()
+        applyAppearance(prefs)
         if (prefs.translationMode > 0) enableTranslationDetection()
         clearLeftovers(cookies = !prefs.keepCookies)
         installHelper()
@@ -339,6 +342,31 @@ object Engine {
 
     fun applyTheme(theme: Int) {
         runtime.settings.setPreferredColorScheme(colorScheme(theme))
+    }
+
+    @androidx.annotation.OptIn(org.mozilla.geckoview.ExperimentalGeckoViewApi::class)
+    fun applyAppearance(prefs: Prefs) {
+        val dark = prefs.theme == 2 || prefs.theme == 0 && appContext.resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val foreground = if (dark) "#FFFFFF" else "#000000"
+        val background = if (dark) "#000000" else "#FFFFFF"
+        fun pref(name: String,value: Any?) {
+            if (value == null) { GeckoPreferenceController.clearGeckoUserPref(name); return }
+            when (value) {
+                is Boolean -> setPref(name,value) { GeckoPreferenceController.setGeckoPref(name,value,GeckoPreferenceController.PREF_BRANCH_USER) }
+                is Int -> setPref(name,value) { GeckoPreferenceController.setGeckoPref(name,value,GeckoPreferenceController.PREF_BRANCH_USER) }
+                is String -> setPref(name,value) { GeckoPreferenceController.setGeckoPref(name,value,GeckoPreferenceController.PREF_BRANCH_USER) }
+            }
+        }
+        val contrast = prefs.eink && prefs.einkContrast
+        pref("browser.display.document_color_use",if (contrast) 2 else null)
+        pref("browser.display.use_system_colors",if (contrast) false else null)
+        pref("browser.display.foreground_color",if (contrast) foreground else null)
+        pref("browser.display.background_color",if (contrast) background else null)
+        pref("browser.anchor_color",if (contrast) foreground else null)
+        pref("browser.visited_color",if (contrast) foreground else null)
+        pref("ui.prefersReducedMotion",if (prefs.eink && prefs.einkReducedMotion) 1 else null)
+        pref("general.smoothScroll",if (prefs.eink && prefs.einkReducedMotion) false else null)
     }
 
     fun applyHttps(strict: Boolean) {

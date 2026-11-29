@@ -34,6 +34,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -47,8 +49,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.widget.doAfterTextChanged
 import app.veil.ui.theme.C
+import app.veil.ui.theme.S
 import app.veil.ui.theme.D
 import app.veil.ui.theme.T
+import app.veil.ui.theme.styleBorder
+import app.veil.ui.theme.GlassSurface
 
 /** 48dp touch target with a 24dp icon. The only icon button used in the app. */
 @Composable
@@ -60,15 +65,22 @@ fun IconBtn(
     enabled: Boolean = true,
     tint: Color = C.c.text,
     size: Dp = D.touch,
+    text: String? = null,
 ) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val glass = S.current.material.glass
     Box(
         modifier
             .size(size)
             .clip(CircleShape)
-            .combinedClickable(enabled = enabled, onClick = onClick, onClickLabel = label),
+            .combinedClickable(enabled = enabled, onClick = {
+                if (glass) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                onClick()
+            }, onClickLabel = label),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(D.icon).alpha(if (enabled) 1f else 0.35f))
+        if (text == null) Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(D.icon).alpha(if (enabled) 1f else 0.35f))
+        else Text(text,style = T.bodyStrong,color = tint,modifier = Modifier.semantics { contentDescription = label })
     }
 }
 
@@ -78,7 +90,7 @@ fun LetterTile(text: String, size: Dp = D.tile, modifier: Modifier = Modifier) {
     val c = C.c
     val letter = text.trim().firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "•"
     Box(
-        modifier.size(size).clip(RoundedCornerShape(D.radiusS)).background(c.pill),
+        modifier.size(size).clip(RoundedCornerShape(S.card)).styleBorder().background(c.pill),
         contentAlignment = Alignment.Center,
     ) {
         Text(letter, style = T.title, color = c.text, textAlign = TextAlign.Center)
@@ -132,12 +144,13 @@ fun ListRow(
 @Composable
 fun SwitchRow(title: String, checked: Boolean, caption: String? = null, onChange: (Boolean) -> Unit) {
     val c = C.c
+    val track = S.current.controls.switchColor
     ListRow(title, caption = caption, onClick = { onChange(!checked) }, trailing = {
         Switch(
             checked = checked,
             onCheckedChange = onChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = c.onAccent, checkedTrackColor = c.accent,
+                checkedThumbColor = if (S.current.material.glass) Color.White else c.onAccent, checkedTrackColor = track,
                 uncheckedThumbColor = c.textDim, uncheckedTrackColor = c.pill, uncheckedBorderColor = c.line,
             ),
         )
@@ -156,7 +169,7 @@ fun SectionLabel(text: String) {
 
 @Composable
 fun Hairline(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(D.hairline).background(C.c.line))
+    Box(modifier.fillMaxWidth().height(if (S.current.eink) S.stroke else D.hairline).background(C.c.line))
 }
 
 /**
@@ -178,6 +191,9 @@ fun PrivateField(
 ) {
     val c = C.c
     val change by rememberUpdatedState(onChange)
+    val ink = S.current.eink
+    val bodySize = T.body.fontSize.value
+    val regularFont = remember { arrayOfNulls<android.graphics.Typeface>(1) }
     val action by rememberUpdatedState(onAction)
     val textColor = c.text.toArgb()
     val hintColor = c.textDim.toArgb()
@@ -197,7 +213,7 @@ fun PrivateField(
                 background = null
                 setPadding(0, 0, 0, 0)
                 isSingleLine = true
-                textSize = 15f
+                textSize = bodySize
                 inputType = when (kind) {
                     FieldKind.Url -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or
                         InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -207,6 +223,7 @@ fun PrivateField(
                 imeOptions = imeAction or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING or
                     EditorInfo.IME_FLAG_NO_FULLSCREEN or EditorInfo.IME_FLAG_NO_EXTRACT_UI
                 setText(value)
+                regularFont[0] = typeface
                 setSelection(text.length)
                 // Detaching clears focus before onDispose runs, so remember "was focused at all".
                 setOnFocusChangeListener { _, f -> if (f) focused[0] = true }
@@ -240,7 +257,9 @@ fun PrivateField(
             // and this block runs while you type.
             if (et.currentTextColor != textColor) et.setTextColor(textColor)
             if (et.hintTextColors.defaultColor != hintColor) et.setHintTextColor(hintColor)
-            val highlight = (accent and 0x00FFFFFF) or 0x55000000
+            val font = if (ink) android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL) else regularFont[0]
+            if (et.typeface != font) et.typeface = font
+            val highlight = if (ink) android.graphics.Color.rgb(if (c.isDark) 64 else 192,if (c.isDark) 64 else 192,if (c.isDark) 64 else 192) else (accent and 0x00FFFFFF) or 0x55000000
             if (et.highlightColor != highlight) {
                 et.highlightColor = highlight
                 if (Build29.atLeast) et.textCursorDrawable?.setTint(accent)
@@ -274,11 +293,17 @@ internal object Build29 {
 /** Small rounded container used for inputs, matching the address pill. */
 @Composable
 fun FieldBox(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    if (S.current.material.glass) {
+        GlassSurface(modifier.fillMaxWidth().height(D.touch),shape = RoundedCornerShape(S.control)) {
+            Box(Modifier.align(Alignment.CenterStart).padding(horizontal = D.s3)) { content() }
+        }
+        return
+    }
     Box(
         modifier
             .fillMaxWidth()
             .height(D.pill + D.s2)
-            .clip(RoundedCornerShape(D.radiusS))
+            .clip(RoundedCornerShape(S.card)).styleBorder()
             .background(C.c.pill)
             .padding(horizontal = D.s3),
         contentAlignment = Alignment.CenterStart,

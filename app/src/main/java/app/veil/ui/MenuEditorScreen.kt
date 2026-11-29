@@ -22,6 +22,10 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
+import app.veil.ui.theme.VeilTextButton as TextButton
+import app.veil.ui.theme.VeilButton as Button
+import app.veil.ui.theme.VeilProgress as CircularProgressIndicator
+import app.veil.ui.theme.VeilLinearProgress as LinearProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +66,7 @@ fun MenuEditorScreen(app: AppState) {
 @Composable
 private fun MenuEditorContent(app: AppState) {
     val c = C.c; val store = app.menu; val layout = store.layout; val labels = app.prefs.menuLabels
+    val ink = S.current.eink
     val actions = menuActions(app); val seenAtEntry = remember { app.prefs.menuSeenVersion }
     val density = LocalDensity.current; val haptics = LocalHapticFeedback.current
     val scroll = rememberScrollState(); val snackbar = remember { SnackbarHostState() }
@@ -164,7 +169,7 @@ private fun MenuEditorContent(app: AppState) {
         val d = drag
         val hovered = d?.target == slot
         val valid = d?.let { moving -> moving.source.slot?.let { store.layout.swap(it,slot) } ?: moving.source.id?.let { store.layout.place(it,slot) } } != null
-        val highlight = hovered || drag == null && flash == slot
+        val highlight = drag == null && flash == slot
         val origin = d?.source?.slot
         val destination = d?.target
         val shift = if (d != null && !d.returning && slot == destination && valid && origin != null) {
@@ -177,11 +182,11 @@ private fun MenuEditorContent(app: AppState) {
         Box(Modifier.fillMaxSize().onGloballyPositioned { coords -> slotBounds[slot] = Rect(coords.positionInWindow(),coords.size.toSize()) }
             .then(if (id != null) Modifier.dragItem(source) else Modifier)
             .clickable(interactionSource = remember { MutableInteractionSource() },indication = null) { selected = source }
-            .then(if (highlight) Modifier.border(2.dp,if (hovered && !valid) c.danger else c.accent,RoundedCornerShape(D.radiusS)) else Modifier)
+            .then(if (highlight) Modifier.border(2.dp,if (hovered && !valid) c.danger else c.accent,RoundedCornerShape(S.card)) else Modifier)
             .semantics { contentDescription = "${slot.label}：${item?.label ?: tr(R.string.ui_empty_slot)}" }) {
             MenuTile(item,labels,edit = true,modifier = Modifier.graphicsLayer {
                 translationX = animatedShift.x; translationY = animatedShift.y; scaleX = shrink; scaleY = shrink
-                alpha = if (picked && d?.target?.let { store.layout[it] != null && store.layout.swap(slot,it) != null } == true) 0f else if (picked) 0.2f else 1f
+                alpha = if (picked && (ink || d?.target?.let { store.layout[it] != null && store.layout.swap(slot,it) != null } == true)) 0f else if (picked) 0.2f else 1f
             })
             if (id != null) {
                 if (id == "settings") Box(Modifier.align(Alignment.TopEnd).size(D.touch),contentAlignment = Alignment.TopEnd) {
@@ -194,7 +199,7 @@ private fun MenuEditorContent(app: AppState) {
         Text(title,style = T.caption,color = c.textDim,modifier = Modifier.padding(start = D.s4 * 2,end = D.s4,top = D.s6,bottom = D.s2))
     }
     @Composable fun card(page: Int, content: @Composable () -> Unit) {
-        Box(Modifier.zIndex(if (drag?.target?.page == page) 1f else 0f).padding(horizontal = D.s4).fillMaxWidth().background(c.surface,RoundedCornerShape(D.radiusS))) { content() }
+        Box(Modifier.zIndex(if (drag?.target?.page == page) 1f else 0f).padding(horizontal = D.s4).fillMaxWidth().styleBorder().background(c.surface,RoundedCornerShape(S.card))) { content() }
     }
 
     Box(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding().onGloballyPositioned { editorOrigin = it.positionInWindow() }) {
@@ -218,15 +223,14 @@ private fun MenuEditorContent(app: AppState) {
                 card(-1) { MenuSlotGrid(layout.fixed,labels) { i,id -> cell(MenuSlot(-1,i),id) } }
                 Column(Modifier.fillMaxWidth().onGloballyPositioned { poolArea = Rect(it.positionInWindow(),it.size.toSize()) }) {
                     sectionTitle(tr(R.string.ui_available))
-                    Box(Modifier.padding(horizontal = D.s4).fillMaxWidth().clip(RoundedCornerShape(D.radiusS)).background(c.surface)
-                        .then(if (drag?.pool == true) Modifier.border(2.dp,if (drag?.source?.id == "settings") c.danger else c.accent,RoundedCornerShape(D.radiusS)) else Modifier).heightIn(min = D.touch)) {
+                    Box(Modifier.padding(horizontal = D.s4).fillMaxWidth().clip(RoundedCornerShape(S.card)).styleBorder().background(c.surface).heightIn(min = D.touch)) {
                         MenuSlotGrid(layout.available.map { it.id },labels) { _,id ->
                             if (id != null) {
                                 val item = actions[id]; val source = MenuSelection(id,null)
                                 Box(Modifier.fillMaxSize().onGloballyPositioned { poolBounds[id] = Rect(it.positionInWindow(),it.size.toSize()) }.dragItem(source)
                                     .clickable(interactionSource = remember { MutableInteractionSource() },indication = null) { selected = source }
                                     .semantics { contentDescription = tr(R.string.ui_available_da1b4 ,(item?.label).toString()) }) {
-                                    MenuTile(item,labels,edit = true,modifier = Modifier.alpha(if (drag?.source == source) 0.3f else 1f))
+                                    MenuTile(item,labels,edit = true,modifier = Modifier.alpha(if (drag?.source == source) if (ink) 0f else 0.3f else 1f))
                                     if (MenuCatalog.features.first { it.id == id }.introduced > seenAtEntry) Text(tr(R.string.ui_new),style = T.caption,color = c.onAccent,
                                         modifier = Modifier.align(Alignment.TopStart).padding(start = D.s1,top = D.s1).heightIn(min = D.s4).background(c.accent,RoundedCornerShape(D.s1)).padding(horizontal = D.s1))
                                 }
@@ -247,7 +251,7 @@ private fun MenuEditorContent(app: AppState) {
             val item = actions[d.source.id]
             Column(Modifier.offset { IntOffset(offset.x.roundToInt(),offset.y.roundToInt()) }.width(with(density) { d.home.width.toDp() })
                 .graphicsLayer { scaleX = scale; scaleY = scale }.clearAndSetSemantics { },horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(D.touch).graphicsLayer { shadowElevation = 8.dp.toPx(); shape = CircleShape; clip = false }
+                Box(Modifier.size(D.touch).graphicsLayer { shadowElevation = if (ink) 0f else 8.dp.toPx(); shape = CircleShape; clip = false }
                     .background(c.pill,CircleShape),contentAlignment = Alignment.Center) {
                     item?.let { Icon(it.icon,null,tint = when { it.danger -> c.danger; it.active -> c.accent; else -> c.text },modifier = Modifier.size(D.icon)) }
                 }

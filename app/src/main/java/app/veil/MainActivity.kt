@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.app.Activity
 import android.provider.DocumentsContract
+import android.provider.Settings
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -18,6 +19,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.scale
 import androidx.core.view.WindowCompat
@@ -40,6 +46,14 @@ import kotlinx.coroutines.*
 typealias MainActivity = BrowserActivity
 
 class BrowserActivity : ComponentActivity(), Host {
+    private var systemMotionScale by mutableFloatStateOf(1f)
+    private val motionScale = object : MotionDurationScale {
+        override val scaleFactor get() = if (app.prefs.eink) 0f else systemMotionScale
+    }
+    private val motionObserver = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) { readMotionScale() }
+    }
+    private fun readMotionScale() { systemMotionScale = Settings.Global.getFloat(contentResolver,Settings.Global.ANIMATOR_DURATION_SCALE,1f) }
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }
@@ -123,9 +137,13 @@ class BrowserActivity : ComponentActivity(), Host {
         }
         app.cancelExports = { exportJob?.cancel(); releaseExports() }
 
-        setContent {
+        readMotionScale()
+        contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),false,motionObserver)
+        val composition = window.decorView.createLifecycleAwareWindowRecomposer(motionScale,lifecycle)
+        setContent(parent = composition) {
             val dark = isDark(app.prefs.theme)
-            VeilTheme(dark) {
+            VeilTheme(dark,app.prefs.interfaceStyle,app.prefs.eink,app.prefs.glassTint/100f) {
+                LaunchedEffect(dark,app.prefs.eink,app.prefs.einkContrast,app.prefs.einkReducedMotion,AppLanguage.tag) { app.applyAppearance() }
                 LaunchedEffect(dark, app.scan != null, app.previewing) {
                     val style = if (dark || app.scan != null || app.previewing) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                     else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
@@ -141,6 +159,10 @@ class BrowserActivity : ComponentActivity(), Host {
                 }
                 BrowserScreen(app, onExit = { exit() })
             }
+        }
+        val originalCallback = window.callback
+        window.callback = object : android.view.Window.Callback by originalCallback {
+            override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean = handlePagingKey(event) || originalCallback.dispatchKeyEvent(event)
         }
         handleIntent(intent)
     }
@@ -170,7 +192,7 @@ class BrowserActivity : ComponentActivity(), Host {
         // arrives in time. The system's recents thumbnail is taken after this frame.
         val showPage = app.pageVisible
         app.shield = true
-        if (showPage) {
+        if (showPage && !app.prefs.eink) {
             app.browser.capture()?.accept({ bmp ->
                 if (bmp != null && app.shield) {
                     val small = bmp.scale((bmp.width / 4).coerceAtLeast(1), (bmp.height / 4).coerceAtLeast(1))
@@ -185,6 +207,21 @@ class BrowserActivity : ComponentActivity(), Host {
         super.onResume()
         app.shield = false
         app.shieldImage = null
+    }
+
+    private var pagingKey = 0
+    private fun handlePagingKey(event: android.view.KeyEvent): Boolean {
+        val code = event.keyCode
+        if (code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN || code == android.view.KeyEvent.KEYCODE_VOLUME_UP) {
+            if (event.action == android.view.KeyEvent.ACTION_UP && pagingKey == code) { pagingKey = 0; return true }
+            val tab = app.browser.current
+            val readerPaging = tab?.reader?.active == true && (app.prefs.readerPaging == 1 || app.prefs.readerPaging < 0 && app.prefs.eink)
+            if (event.action == android.view.KeyEvent.ACTION_DOWN && app.pageVisible && !app.browser.fullscreen && tab?.reader?.imageOpen != true &&
+                (readerPaging || app.prefs.eink && app.prefs.einkPaging == 1)) {
+                if (tab?.reader?.page(if (code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) 1 else -1) == true) { pagingKey = code; return true }
+            }
+        }
+        return false
     }
 
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -213,6 +250,7 @@ class BrowserActivity : ComponentActivity(), Host {
     }
 
     override fun onDestroy() {
+        contentResolver.unregisterContentObserver(motionObserver)
         handler.removeCallbacks(autoClear)
         if (isFinishing) {
             // A fresh activity may already own these callbacks during a quick reopen.

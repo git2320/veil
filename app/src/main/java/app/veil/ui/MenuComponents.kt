@@ -3,6 +3,7 @@ package app.veil.ui
 import app.veil.R
 import app.veil.core.tr
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -14,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -72,12 +74,13 @@ internal fun menuActions(app: AppState): Map<String,MenuAction> {
         "copy_link" to MenuAction(Icons.Rounded.ContentCopy,tr(R.string.ui_copy_link),onPage,run = done { tab?.let { copySensitive(context,it.url); b.host?.toast(tr(R.string.ui_copied)) } }),
         "desktop" to MenuAction(Icons.Rounded.Language,tr(R.string.ui_user_agent),onPage,active = tab?.identity?.id?.let { it != "default" } == true,run = done { app.identityTab = tab }),
         "translate" to MenuAction(Icons.Rounded.Translate,tr(R.string.ui_translate),onPage,active = tab?.translation?.translated == true,run = done { app.translations.tab = tab }),
+        "reader" to MenuAction(Icons.AutoMirrored.Rounded.MenuBook,tr(R.string.reader_mode),onPage && tab?.reader?.available == true,active = tab?.reader?.active == true,run = done { tab?.reader?.toggle() }),
         "downloads" to MenuAction(Icons.Rounded.Download,tr(R.string.ui_downloads),count = app.downloads.tasks.count { it.vault == (tab?.vault == true) && it.active },run = done { app.openDownloads(tab?.vault == true) }),
         "sniff" to MenuAction(Icons.Rounded.Radar,tr(R.string.ui_sniffer),count = tab?.sniffer?.defaultCount ?: 0,run = done { app.openSniffer() }),
         "adblock" to MenuAction(Icons.Rounded.Shield,tr(R.string.ui_ad_blocking),onPage && app.prefs.adblock,run = done { if (!b.openUboPanel()) b.host?.toast(tr(R.string.ui_ad_blocker_is_still_loading)) }),
         "scan" to MenuAction(VeilIcons.Scan,tr(R.string.ui_qr_scanner),run = done { app.startScan() }),
         "theme" to MenuAction(if (dark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,if (dark) tr(R.string.ui_light_mode) else tr(R.string.ui_dark_mode),active = dark,run = {
-            val theme = if (dark) 1 else 2; app.prefs.theme = theme; Engine.applyTheme(theme)
+            val theme = if (dark) 1 else 2; app.prefs.theme = theme; app.applyAppearance()
         }),
         "autoclear" to MenuAction(Icons.Rounded.AutoDelete,tr(R.string.ui_auto_clear),active = app.prefs.autoClear,run = {
             app.prefs.autoClear = !app.prefs.autoClear; app.downloads.onChanged?.invoke()
@@ -112,10 +115,12 @@ internal fun MenuSlotGrid(ids: List<String?>, labels: Boolean, modifier: Modifie
 internal fun MenuTile(item: MenuAction?, labels: Boolean, modifier: Modifier = Modifier, edit: Boolean = false,
     onClick: (() -> Unit)? = null, onLongClick: (() -> Unit)? = null) {
     val c = C.c
+    val cardRadius = S.card
+    val ink = S.current.eink
     val captionHeight = with(LocalDensity.current) { T.caption.lineHeight.toDp() }
     val inset = if (labels) ((MenuMetrics.cell(true) - D.touch - captionHeight*MenuMetrics.labelLines) / 2).coerceIn(0.dp,D.s1) else D.s1
-    val tint = when { item?.danger == true -> c.danger; item?.active == true -> c.accent; else -> c.text }
-    Column(modifier.fillMaxWidth().height(MenuMetrics.cell(labels)).clip(RoundedCornerShape(D.radiusS))
+    val tint = when { ink && item?.active == true -> c.onAccent; item?.danger == true -> c.danger; item?.active == true -> c.accent; else -> c.text }
+    Column(modifier.fillMaxWidth().height(MenuMetrics.cell(labels)).clip(RoundedCornerShape(S.card))
         .then(if (onClick != null || onLongClick != null) Modifier.combinedClickable(onClick = { onClick?.invoke() },onLongClick = onLongClick) else Modifier)
         .then(if (edit) Modifier.clearAndSetSemantics { } else Modifier.semantics(mergeDescendants = true) {
             if (item != null) { contentDescription = item.label; if (item.count > 0) stateDescription = tr(R.string.ui_items ,(item.count).toString()) }
@@ -124,17 +129,17 @@ internal fun MenuTile(item: MenuAction?, labels: Boolean, modifier: Modifier = M
         .alpha(if (!edit && item?.enabled == false) 0.35f else 1f).padding(top = inset),horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(D.touch),contentAlignment = Alignment.Center) {
             if (item != null) {
-                Box(Modifier.matchParentSize().clip(CircleShape).background(c.pill))
+                Box(Modifier.matchParentSize().clip(CircleShape).background(if (ink && item.active) c.accent else c.pill))
                 Icon(item.icon,null,tint = tint,modifier = Modifier.size(D.icon))
                 if (item.count > 0) Text(if (item.count > 99) "99+" else item.count.toString(),style = T.caption,color = c.onAccent,textAlign = TextAlign.Center,
                     modifier = Modifier.align(Alignment.TopEnd).widthIn(min = D.s4).background(c.accent,CircleShape).padding(horizontal = D.s1))
             } else if (edit) Canvas(Modifier.fillMaxSize()) {
-                drawRoundRect(c.line,cornerRadius = CornerRadius(D.radiusS.toPx()),style = Stroke(D.hairline.toPx(),pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(),4.dp.toPx()))))
+                drawRoundRect(c.line,cornerRadius = CornerRadius(cardRadius.toPx()),style = Stroke(D.hairline.toPx(),pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(),4.dp.toPx()))))
             }
         }
         if (labels && item != null) {
             Spacer(Modifier.height(inset))
-            Text(item.label,style = T.caption.copy(platformStyle = PlatformTextStyle(includeFontPadding = false),
+            Text(item.label,style = T.caption.copy(fontWeight = if (ink && item.danger) androidx.compose.ui.text.font.FontWeight.Bold else T.caption.fontWeight,platformStyle = PlatformTextStyle(includeFontPadding = false),
                 lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center,LineHeightStyle.Trim.Both)),color = c.text,
                 maxLines = MenuMetrics.labelLines,overflow = TextOverflow.Ellipsis,textAlign = TextAlign.Center)
         }
@@ -144,6 +149,7 @@ internal fun MenuTile(item: MenuAction?, labels: Boolean, modifier: Modifier = M
 @Composable
 internal fun CustomMenuSheet(app: AppState) {
     val c = C.c; val layout = app.menu.layout; val actions = menuActions(app); val labels = app.prefs.menuLabels
+    val ink = S.current.eink
     val pager = rememberPagerState(initialPage = 0,pageCount = { layout.pages.size })
     val scope = rememberCoroutineScope()
     VeilSheet({ app.menuOpen = false },maxWidth = MenuMetrics.maxWidth) {
@@ -159,7 +165,8 @@ internal fun CustomMenuSheet(app: AppState) {
                 repeat(layout.pages.size) { page ->
                     Box(Modifier.width(D.s4).height(D.touch).combinedClickable(onClick = { scope.launch { pager.animateScrollToPage(page) } })
                         .semantics { contentDescription = tr(R.string.ui_page_of ,(page + 1).toString(), (layout.pages.size).toString()); selected = page == pager.currentPage },contentAlignment = Alignment.Center) {
-                        Box(Modifier.size(D.s1).background(if (page == pager.currentPage) c.accent else c.line,CircleShape))
+                        Box(Modifier.size(D.s1).then(if (ink) Modifier.border(1.dp,c.text,CircleShape) else Modifier)
+                            .background(if (page == pager.currentPage) c.accent else if (ink) c.bg else c.line,CircleShape))
                     }
                 }
             }

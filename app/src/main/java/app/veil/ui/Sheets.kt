@@ -86,8 +86,23 @@ import app.veil.AppState
 import app.veil.browser.Tab
 import app.veil.core.Engine
 import app.veil.ui.theme.C
+import app.veil.ui.theme.S
 import app.veil.ui.theme.D
 import app.veil.ui.theme.T
+import app.veil.ui.theme.*
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.SideEffect
 import org.mozilla.geckoview.GeckoView
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -100,6 +115,24 @@ fun VeilSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = C.c
+    if (S.current.eink) {
+        val height = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+        Dialog(onDismissRequest = onDismiss,properties = DialogProperties(securePolicy = securePolicy,usePlatformDefaultWidth = false,decorFitsSystemWindows = false)) {
+            val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+            SideEffect { window?.setDimAmount(0f); window?.setWindowAnimations(0) }
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() },indication = null,onClick = onDismiss))
+                Column(Modifier.align(Alignment.BottomCenter).widthIn(max = maxWidth).fillMaxWidth().heightIn(max = height-D.touch)
+                    .background(c.surface).border(1.5.dp,c.text).clickable(interactionSource = remember { MutableInteractionSource() },indication = null) {}
+                    .navigationBarsPadding().padding(bottom = D.s2)) { content() }
+            }
+        }
+        return
+    }
+    if (S.current.material.glass) {
+        GlassSheet(onDismiss,skipPartial,securePolicy,maxWidth,content)
+        return
+    }
     val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() < 480.dp }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -109,7 +142,7 @@ fun VeilSheet(
         sheetMaxWidth = maxWidth,
         contentColor = c.text,
         scrimColor = Color.Black.copy(alpha = if (c.isDark) 0.6f else 0.32f),
-        shape = RoundedCornerShape(topStart = D.radiusL, topEnd = D.radiusL),
+        shape = RoundedCornerShape(topStart = S.control, topEnd = S.control),
         dragHandle = {
             if (compact) Box(Modifier.fillMaxWidth().height(D.s6), contentAlignment = Alignment.Center) {
                 Box(Modifier.width(32.dp).height(D.s1).clip(CircleShape).background(c.textDim))
@@ -117,6 +150,23 @@ fun VeilSheet(
         },
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = D.s2)) { content() }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun GlassSheet(onDismiss: () -> Unit,skipPartial: Boolean,securePolicy: SecureFlagPolicy,maxWidth: Dp,content: @Composable ColumnScope.() -> Unit) {
+    val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    val height = LocalWindowInfo.current.containerSize.height
+    var full by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(if (full) 0.dp else S.panel)
+    ModalBottomSheet(onDismissRequest = onDismiss,sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = skipPartial),
+        properties = ModalBottomSheetProperties(securePolicy = securePolicy),containerColor = Color.Transparent,
+        contentColor = C.c.text,sheetMaxWidth = if (full) width else minOf(maxWidth,width-D.s4),dragHandle = null,
+        shape = shape,scrimColor = Color.Black.copy(alpha = if (C.c.isDark) .45f else .18f)) {
+        GlassSurface(Modifier.fillMaxWidth().onSizeChanged { if (it.height > height*.88f) full = true else if (it.height < height*.75f) full = false },
+            web = LocalVeilBackdrop.current == null,shape = shape) {
+            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = D.s2)) { BottomSheetDefaults.DragHandle(); content() }
+        }
     }
 }
 
@@ -138,7 +188,7 @@ fun TabsSheet(app: AppState) {
             if (b.tabs.isNotEmpty()) {
                 Text(
                     tr(R.string.ui_close_all), style = T.bodyStrong, color = c.danger,
-                    modifier = Modifier.clip(RoundedCornerShape(D.radiusS)).clickable {
+                    modifier = Modifier.clip(RoundedCornerShape(S.card)).styleBorder().clickable {
                         b.closeAll()
                         app.tabsOpen = false
                     }.padding(horizontal = D.s3, vertical = D.s3),
@@ -180,9 +230,9 @@ private fun TabCard(tab: Tab, selected: Boolean, onClick: () -> Unit, onClose: (
         Modifier
             .fillMaxWidth()
             .height(88.dp)
-            .clip(RoundedCornerShape(D.radiusS))
+            .clip(RoundedCornerShape(S.card)).styleBorder()
             .background(c.pill)
-            .then(if (selected) Modifier.border(2.dp, c.accent, RoundedCornerShape(D.radiusS)) else Modifier)
+            .then(if (selected) Modifier.border(2.dp, c.accent, RoundedCornerShape(S.card)) else Modifier)
             .clickable(onClick = onClick)
             .padding(start = D.s3, top = D.s1, bottom = D.s3),
     ) {

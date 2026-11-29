@@ -13,6 +13,23 @@ class Prefs(context: Context) {
 
     /** 0 = system, 1 = light, 2 = dark */
     var theme by int("theme", 0)
+    var interfaceStyle by int("interface_style",0)
+    var glassTint by int("glass_tint",75)
+    var eink by bool("eink",false)
+    var einkContrast by bool("eink_contrast",true)
+    var einkReducedMotion by bool("eink_reduced_motion",true)
+    var einkPaging by int("eink_paging",1)
+    var einkRefresh by int("eink_refresh",0)
+    var einkPromptSeen by bool("eink_prompt_seen",false)
+    var readerFontSize by int("reader_font_size",3)
+    var readerLineHeight by int("reader_line_height",1)
+    var readerWidth by int("reader_width",1)
+    var readerFont by int("reader_font",0)
+    var readerJustify by bool("reader_justify",false)
+    var readerPalette by int("reader_palette",0)
+    var readerImages by bool("reader_images",true)
+    /** -1 follows e-ink mode until explicitly selected. */
+    var readerPaging by int("reader_paging",-1)
     var appIcon by string("app_icon", "black")
     var engineId by string("engine", "yandex")
     /** JSON array of {id,name,template} */

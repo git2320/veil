@@ -20,6 +20,7 @@ class Tab(
 ) {
     val images = SessionImages()
     val sniffer = Sniffer(vault)
+    lateinit var reader: PageTools
     val translation = PageTranslation().also { it.attach(session) }
     var url by mutableStateOf("")
     var title by mutableStateOf("")

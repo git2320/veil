@@ -21,12 +21,12 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.AlertDialog
+import app.veil.ui.theme.VeilAlertDialog as AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.veil.ui.theme.VeilTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -40,7 +40,9 @@ import androidx.compose.ui.unit.dp
 import app.veil.AppState
 import app.veil.browser.UiRequest
 import app.veil.ui.theme.C
+import app.veil.ui.theme.S
 import app.veil.ui.theme.D
+import app.veil.ui.theme.StyleDialogWindow
 import app.veil.ui.theme.T
 import org.mozilla.geckoview.GeckoSession.PromptDelegate.DateTimePrompt
 import java.util.Calendar
@@ -80,9 +82,9 @@ private fun VeilDialog(
         containerColor = c.surface,
         titleContentColor = c.text,
         textContentColor = c.text,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(D.radiusL),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(S.control),
         title = title?.let { { Text(it, style = T.title) } },
-        text = { body() },
+        text = { StyleDialogWindow(); body() },
         confirmButton = {
             TextButton(onClick = onConfirm) { Text(confirm, style = T.bodyStrong, color = if (danger) c.danger else c.accent) }
         },

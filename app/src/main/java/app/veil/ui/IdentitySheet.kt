@@ -10,6 +10,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.*
+import app.veil.ui.theme.VeilButton as Button
+import app.veil.ui.theme.VeilProgress as CircularProgressIndicator
+import app.veil.ui.theme.VeilLinearProgress as LinearProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -47,7 +50,7 @@ fun IdentitySheet(app: AppState, tab: Tab? = null) {
             @Composable fun preset(id: String) {
                 val preset = BrowserIdentity.presets.first { it.id == id }
                 val active = choice.id == id
-                ListRow(preset.label,modifier = Modifier.background(if (active) c.accent.copy(alpha = 0.10f) else c.surface,RoundedCornerShape(D.radiusS))
+                ListRow(preset.label,modifier = Modifier.background(if (active) c.accent.copy(alpha = 0.10f) else c.surface,RoundedCornerShape(S.card))
                     .semantics { selected = active },titleColor = if (active) c.accent else c.text,
                     onClick = { apply(choice.copy(id = id,enhanced = id != "default" && choice.enhanced)) },trailing = {
                         if (active) Icon(Icons.Rounded.Check,null,tint = c.accent,modifier = Modifier.size(D.icon))

@@ -29,6 +29,7 @@ import org.mozilla.geckoview.WebResponse
  * history, cache and cookies stay in memory and vanish with the process.
  */
 class Browser(private val context: Context, val prefs: Prefs) {
+    var onPageTurn: (() -> Unit)? = null
     var host: Host? = null
     var onDownload: ((Tab, WebResponse) -> Unit)? = null
     var onCapture: ((Tab,org.json.JSONObject,(org.json.JSONObject) -> Unit) -> Unit)? = null
@@ -60,7 +61,7 @@ class Browser(private val context: Context, val prefs: Prefs) {
     init {
         Engine.onHelper { ext ->
             Engine.updateBrowserIdentity(prefs)
-            tabs.forEach { it.images.attach(it.session, ext); it.sniffer.attach(it.session, ext); it.identityBridge.attach(it.session, ext) }
+            tabs.forEach { it.images.attach(it.session, ext); it.sniffer.attach(it.session, ext); it.identityBridge.attach(it.session, ext); it.reader.attach(it.session,ext) }
         }
         Engine.onUblock { ext ->
             wireGlobalExtension(ext)
@@ -122,12 +123,14 @@ class Browser(private val context: Context, val prefs: Prefs) {
             .build()
         val session = GeckoSession(settings)
         val tab = Tab(nextTabId++, session, vault, parent?.id)
+        tab.reader = PageTools(context,prefs).also { tools -> tools.onPageTurn = { onPageTurn?.invoke() }; tools.onError = { host?.toast(tr(R.string.reader_unavailable)) } }
         tab.sniffer.setDefaultDepth(app.veil.core.SniffDepth.from(prefs.sniffDepth),url.orEmpty())
         tab.sniffer.setDefaultEnabled(prefs.sniffEnabled)
         tab.sniffer.onCapture = { message,reply -> onCapture?.invoke(tab,message,reply) }
         applyIdentity(tab, url.orEmpty())
         wire(tab)
         Engine.helper?.let { tab.images.attach(session, it); tab.sniffer.attach(session, it); tab.identityBridge.attach(session, it) }
+        Engine.helper?.let { tab.reader.attach(session,it) }
         Engine.ublock?.let { wireExtension(tab, it) }
         if (open) session.open(Engine.runtime)
         if (!vault && !prefs.keepCookies) Engine.seedPrivateCookies()
@@ -189,6 +192,7 @@ class Browser(private val context: Context, val prefs: Prefs) {
         tab.images.close()
         tab.sniffer.close()
         tab.identityBridge.close()
+        tab.reader.close()
         if (keepHome) ensureTab()
     }
 
@@ -230,6 +234,7 @@ class Browser(private val context: Context, val prefs: Prefs) {
     /** Back press. Returns false when there is nothing left to go back to. */
     fun back(): Boolean {
         val tab = current ?: return false
+        if (tab.reader.active) { tab.reader.back(); return true }
         if (fullscreen) {
             tab.session.exitFullScreen()
             return true
@@ -440,6 +445,7 @@ class Browser(private val context: Context, val prefs: Prefs) {
         override fun onPageStart(session: GeckoSession, url: String) {
             initialBlank = url == "about:blank" && tab.url != "about:blank"
             if (initialBlank) return
+            tab.reader.reset()
             tab.translation.reset(url)
             perf("pageStart $url")
             tab.loading = true

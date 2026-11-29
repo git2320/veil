@@ -15,6 +15,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
+import app.veil.ui.theme.VeilTextButton as TextButton
+import app.veil.ui.theme.VeilButton as Button
+import app.veil.ui.theme.VeilProgress as CircularProgressIndicator
+import app.veil.ui.theme.VeilLinearProgress as LinearProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -149,7 +153,7 @@ fun SniffSheet(app: AppState) {
         if (app.prefs.autoClear) Text(tr(R.string.ui_unfinished_downloads_are_deleted_when_you_leave_veil), style = T.caption, color = c.textDim,
             modifier = Modifier.padding(horizontal = D.s4, vertical = D.s2))
         Button(enabled = visible.isNotEmpty() && !bulk, modifier = Modifier.fillMaxWidth().padding(horizontal = D.s4,vertical = D.s2).heightIn(min = D.touch),
-            shape = RoundedCornerShape(D.radiusS),onClick = {
+            shape = RoundedCornerShape(S.card),onClick = {
             bulk = true
             scope.launch {
                 try {
@@ -181,7 +185,7 @@ fun SniffSheet(app: AppState) {
                 }
             }
             Button(enabled = plan != null, modifier = Modifier.fillMaxWidth().padding(horizontal = D.s4,vertical = D.s2).heightIn(min = D.touch),
-                shape = RoundedCornerShape(D.radiusS),onClick = {
+                shape = RoundedCornerShape(S.card),onClick = {
                 choosing = null; start(resource, selected)
             }) { Text(if (plan?.live == true) tr(R.string.ui_record) else tr(R.string.ui_download_action), style = T.bodyStrong) }
         }
@@ -196,7 +200,7 @@ private fun SniffThumbnail(loader: ResourceThumbnails, resource: Resource) {
         catch (e: CancellationException) { throw e }
         catch (_: Exception) { }
     }
-    Box(Modifier.size(72.dp, 56.dp).clip(RoundedCornerShape(D.radiusS)).background(C.c.pill), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(72.dp, 56.dp).clip(RoundedCornerShape(S.card)).styleBorder().background(C.c.pill), contentAlignment = Alignment.Center) {
         val bitmap = image
         if (bitmap != null) Image(bitmap.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else Icon(resourceIcon(resource.kind), null, tint = C.c.textDim, modifier = Modifier.size(D.icon))

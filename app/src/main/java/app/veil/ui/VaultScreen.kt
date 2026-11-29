@@ -31,7 +31,7 @@ import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.veil.ui.theme.VeilTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,7 +53,10 @@ import app.veil.core.Search
 import app.veil.vault.Vault
 import app.veil.vault.VaultItem
 import app.veil.ui.theme.C
+import app.veil.ui.theme.styleBorder
+import app.veil.ui.theme.S
 import app.veil.ui.theme.D
+import app.veil.ui.theme.NativeStylePage
 import app.veil.ui.theme.T
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -95,15 +98,11 @@ fun VaultScreen(app: AppState) {
         )
     }
 
-    Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().imePadding().navigationBarsPadding()) {
-        TopBar(tr(R.string.ui_private_space), { app.vaultOpen = false }) {
-            IconBtn(Icons.Rounded.Download, tr(R.string.ui_downloads), onClick = { app.openDownloads(private = true) })
-            IconBtn(VeilIcons.Scan, tr(R.string.ui_scan), onClick = { app.startScan() })
-            IconBtn(Icons.Rounded.Key, tr(R.string.ui_change_passphrase), onClick = { app.vaultSetupOpen = true })
-            IconBtn(Icons.Rounded.Lock, tr(R.string.ui_lock), onClick = { app.lockVault() })
-        }
+    val glass = S.current.material.glass
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    @Composable fun addressBox() {
         Row(Modifier.fillMaxWidth().padding(horizontal = D.s4, vertical = D.s2), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f).height(D.touch).clip(RoundedCornerShape(D.radiusL)).background(c.pill).padding(start = D.s3),
+            Row(Modifier.weight(1f).height(D.touch).clip(RoundedCornerShape(S.control)).background(c.pill).padding(start = D.s3),
                 verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Search, null, tint = c.textDim, modifier = Modifier.size(D.icon))
                 Spacer(Modifier.width(D.s2))
@@ -120,14 +119,28 @@ fun VaultScreen(app: AppState) {
             Spacer(Modifier.width(D.s1))
             IconBtn(Icons.AutoMirrored.Rounded.ArrowForward, tr(R.string.ui_go), enabled = address.isNotBlank(), onClick = { go() }, tint = c.accent)
         }
-        LazyColumn(Modifier.weight(1f)) {
+    }
+    NativeStylePage {
+    Column(Modifier.fillMaxSize().background(if (glass) androidx.compose.ui.graphics.Color.Transparent else c.bg).statusBarsPadding().imePadding().navigationBarsPadding()) {
+        TopBar(if (glass && listState.firstVisibleItemIndex == 0) "" else tr(R.string.ui_private_space), { app.vaultOpen = false }) {
+            IconBtn(Icons.Rounded.Download, tr(R.string.ui_downloads), onClick = { app.openDownloads(private = true) })
+            IconBtn(VeilIcons.Scan, tr(R.string.ui_scan), onClick = { app.startScan() })
+            IconBtn(Icons.Rounded.Key, tr(R.string.ui_change_passphrase), onClick = { app.vaultSetupOpen = true })
+            IconBtn(Icons.Rounded.Lock, tr(R.string.ui_lock), onClick = { app.lockVault() })
+        }
+        if (!glass) addressBox()
+        LazyColumn(Modifier.weight(1f),state = listState) {
+            if (glass) {
+                item { Text(tr(R.string.ui_private_space),style = T.large,color = c.text,modifier = Modifier.padding(horizontal = D.s6,vertical = D.s2)) }
+                stickyHeader { Box(Modifier.background(c.bg)) { addressBox() } }
+            }
             if (from != null && !app.vault.contains(from.url)) {
                 item {
                     Row(
                         Modifier
                             .padding(horizontal = D.s4, vertical = D.s2)
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(D.radiusS))
+                            .clip(RoundedCornerShape(S.card)).styleBorder()
                             .background(c.surface)
                             .padding(start = D.s4, top = D.s2, bottom = D.s2, end = D.s2),
                         verticalAlignment = Alignment.CenterVertically,
@@ -174,7 +187,7 @@ fun VaultScreen(app: AppState) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = D.s6)
-                        .clip(RoundedCornerShape(D.radiusS))
+                        .clip(RoundedCornerShape(S.card)).styleBorder()
                         .clickable {
                             b.requests += UiRequest.Message(
                                 b.nextId(), tr(R.string.ui_delete_private_space), tr(R.string.ui_everything_will_be_permanently_deleted_and_cannot_be_recovered_the_p),
@@ -189,6 +202,7 @@ fun VaultScreen(app: AppState) {
                 )
             }
         }
+    }
     }
 }
 

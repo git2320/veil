@@ -23,6 +23,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
+import app.veil.ui.theme.VeilTextButton as TextButton
+import app.veil.ui.theme.VeilButton as Button
+import app.veil.ui.theme.VeilProgress as CircularProgressIndicator
+import app.veil.ui.theme.VeilLinearProgress as LinearProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -303,7 +307,7 @@ internal fun MediaPreview(app: AppState, name: String, task: DownloadTask? = nul
             if (rate.boosting || dragging != null) Text(
                 if (dragging != null) "${mediaTime((dragging!! * duration).toLong())} / ${mediaTime(duration)}" else PreviewPlaybackRate.label(rate.actual),
                 style = T.caption, color = Color.White, modifier = Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-                    .padding(top = D.bar + D.s2).background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(D.radiusS)).padding(horizontal = D.s3, vertical = D.s2))
+                    .padding(top = D.bar + D.s2).background(if (S.current.eink) Color.Black else Color.Black.copy(alpha = 0.6f), RoundedCornerShape(S.card)).padding(horizontal = D.s3, vertical = D.s2))
             AnimatedVisibility(volumeHud, modifier = Modifier.align(Alignment.CenterEnd).padding(end = D.s6), enter = fadeIn(), exit = fadeOut()) {
                 PlayerGestureFeedback(if (volume.level == 0) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,tr(R.string.ui_volume_feedback),volume.percent)
             }
@@ -311,7 +315,7 @@ internal fun MediaPreview(app: AppState, name: String, task: DownloadTask? = nul
                 PlayerGestureFeedback(Icons.Rounded.Brightness6,tr(R.string.ui_brightness_feedback),brightness.percent)
             }
             AnimatedVisibility(controls, modifier = Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
-                Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent)))
+                Row(Modifier.fillMaxWidth().then(if (S.current.eink) Modifier.background(Color.Black) else Modifier.background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent))))
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).height(D.touch).padding(horizontal = D.s2),
                     verticalAlignment = Alignment.CenterVertically) {
                     PlayerAction(Icons.AutoMirrored.Rounded.ArrowBack, tr(R.string.ui_back), landscape, onClick = { close() })
@@ -321,7 +325,7 @@ internal fun MediaPreview(app: AppState, name: String, task: DownloadTask? = nul
                         PlayerAction(if (volume.level == 0) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,tr(R.string.ui_volume),landscape,
                             onClick = { volumeMenu = !volumeMenu; speedMenu = false; showControls() })
                         DropdownMenu(expanded = volumeMenu,onDismissRequest = { volumeMenu = false; showControls() },
-                            modifier = Modifier.width(280.dp), containerColor = PlayerStyle.panel, shape = RoundedCornerShape(D.radiusS),
+                            modifier = Modifier.width(280.dp), containerColor = PlayerStyle.panel, shape = RoundedCornerShape(S.card),
                             tonalElevation = 0.dp, shadowElevation = 0.dp,
                             properties = PopupProperties(focusable = true,securePolicy = SecureFlagPolicy.SecureOn)) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = D.s2),verticalAlignment = Alignment.CenterVertically) {
@@ -337,7 +341,7 @@ internal fun MediaPreview(app: AppState, name: String, task: DownloadTask? = nul
                 }
             }
             AnimatedVisibility(controls, modifier = Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) {
-                Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f))))
+                Column(Modifier.fillMaxWidth().then(if (S.current.eink) Modifier.background(Color.Black) else Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)))))
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = D.s2)) {
                     val fraction = dragging ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
                     val bufferedFraction = if (duration > 0) (buffered.toFloat() / duration).coerceIn(0f, 1f) else 0f
@@ -357,7 +361,7 @@ internal fun MediaPreview(app: AppState, name: String, task: DownloadTask? = nul
                                 Text(PreviewPlaybackRate.label(rate.selected), style = T.caption, color = Color.White)
                             }
                             DropdownMenu(expanded = speedMenu, onDismissRequest = { speedMenu = false; showControls() }, containerColor = PlayerStyle.panel,
-                                shape = RoundedCornerShape(D.radiusS), tonalElevation = 0.dp, shadowElevation = 0.dp,
+                                shape = RoundedCornerShape(S.card), tonalElevation = 0.dp, shadowElevation = 0.dp,
                                 properties = PopupProperties(focusable = true, securePolicy = SecureFlagPolicy.SecureOn)) {
                                 PreviewPlaybackRate.speeds.forEach { speed ->
                                     DropdownMenuItem(text = { Text(PreviewPlaybackRate.label(speed), style = T.caption, color = Color.White) },
@@ -389,7 +393,7 @@ internal fun MediaPreview(app: AppState, name: String, task: DownloadTask? = nul
 
 @Composable
 private fun PlayerGestureFeedback(icon: ImageVector, label: String, percent: Int) {
-    Row(Modifier.background(PlayerStyle.panel,RoundedCornerShape(D.radiusS)).padding(horizontal = D.s3,vertical = D.s2)
+    Row(Modifier.background(PlayerStyle.panel,RoundedCornerShape(S.card)).padding(horizontal = D.s3,vertical = D.s2)
         .semantics { contentDescription = label; stateDescription = "$percent%" },verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(D.s2)) {
         Icon(icon,null,tint = Color.White,modifier = Modifier.size(PlayerStyle.icon))

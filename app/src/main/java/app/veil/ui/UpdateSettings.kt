@@ -3,6 +3,9 @@ package app.veil.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import app.veil.ui.theme.VeilButton as Button
+import app.veil.ui.theme.VeilProgress as CircularProgressIndicator
+import app.veil.ui.theme.VeilLinearProgress as LinearProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,7 +66,7 @@ internal fun UpdateSettings(model: AppUpdater) {
             model.release != null && model.stage in listOf(UpdateStage.AVAILABLE,UpdateStage.FAILED) -> model.download()
             else -> model.check()
         }
-    },modifier = Modifier.fillMaxWidth().padding(D.s4).heightIn(min = D.touch),shape = RoundedCornerShape(D.radiusS)) {
+    },modifier = Modifier.fillMaxWidth().padding(D.s4).heightIn(min = D.touch),shape = RoundedCornerShape(S.card)) {
         Text(tr(when {
             busy -> R.string.ui_cancel
             model.stage == UpdateStage.READY -> if (canInstall) R.string.update_install else R.string.update_allow_install

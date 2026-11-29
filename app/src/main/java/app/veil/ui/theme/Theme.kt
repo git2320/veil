@@ -43,18 +43,18 @@ object D {
 object ScanStyle {
     val background = Color.Black
     val foreground = Color.White
-    val scrim = Color.Black.copy(alpha = 0.4f)
+    val scrim: Color @Composable get() = if (S.current.eink) Color.Black else Color.Black.copy(alpha = 0.4f)
     val chromeShade = Color.Black.copy(alpha = 0.45f)
-    val control = Color.White.copy(alpha = 0.16f)
-    val activeControl = Color.White.copy(alpha = 0.9f)
+    val control: Color @Composable get() = if (S.current.eink) Color(0xFF404040) else Color.White.copy(alpha = 0.16f)
+    val activeControl: Color @Composable get() = if (S.current.eink) Color.White else Color.White.copy(alpha = 0.9f)
     val onActiveControl = Color.Black
-    val message = Color.Black.copy(alpha = 0.6f)
-    val frame = Color.White.copy(alpha = 0.35f)
+    val message: Color @Composable get() = if (S.current.eink) Color.Black else Color.Black.copy(alpha = 0.6f)
+    val frame: Color @Composable get() = if (S.current.eink) Color.White else Color.White.copy(alpha = 0.35f)
 }
 
 /** Small visuals retain the same 48dp touch targets as the rest of the app. */
 object PlayerStyle {
-    val panel = Color(0xEB17181B)
+    val panel: Color @Composable get() = if (S.current.eink) Color.Black else Color(0xEB17181B)
     val foreground = Color.White
     val icon = 20.dp
     val track = 2.dp
@@ -77,7 +77,7 @@ data class VeilColors(
     val isDark: Boolean,
 )
 
-private val Light = VeilColors(
+internal val Light = VeilColors(
     bg = Color(0xFFF7F7F8),
     surface = Color(0xFFFFFFFF),
     pill = Color(0xFFECEDF0),
@@ -90,7 +90,7 @@ private val Light = VeilColors(
     isDark = false,
 )
 
-private val Dark = VeilColors(
+internal val Dark = VeilColors(
     bg = Color(0xFF0E0F11),
     surface = Color(0xFF17181B),
     pill = Color(0xFF232428),
@@ -105,10 +105,11 @@ private val Dark = VeilColors(
 
 /** Three sizes only: 17 (titles), 15 (body), 13 (captions). */
 object T {
-    val title = TextStyle(fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
-    val body = TextStyle(fontSize = 15.sp, lineHeight = 20.sp)
-    val bodyStrong = body.copy(fontWeight = FontWeight.Medium)
-    val caption = TextStyle(fontSize = 13.sp, lineHeight = 16.sp)
+    val title: TextStyle @Composable get() = S.current.type.title
+    val body: TextStyle @Composable get() = S.current.type.body
+    val bodyStrong: TextStyle @Composable get() = S.current.type.bodyStrong
+    val caption: TextStyle @Composable get() = S.current.type.caption
+    val large: TextStyle @Composable get() = S.current.type.large
 }
 
 val LocalColors = staticCompositionLocalOf { Light }
@@ -126,9 +127,10 @@ fun isDark(theme: Int): Boolean = when (theme) {
 }
 
 @Composable
-fun VeilTheme(dark: Boolean, content: @Composable () -> Unit) {
-    val colors = if (dark) Dark else Light
-    val scheme: ColorScheme = if (dark) {
+fun VeilTheme(dark: Boolean, style: Int = 0, eink: Boolean = false, tint: Float = 0.75f, content: @Composable () -> Unit) {
+    val appearance = resolveStyle(dark,style,eink,tint)
+    val colors = appearance.colors
+    val baseScheme: ColorScheme = if (dark) {
         darkColorScheme(
             primary = colors.accent, onPrimary = colors.onAccent,
             background = colors.bg, onBackground = colors.text,
@@ -149,11 +151,19 @@ fun VeilTheme(dark: Boolean, content: @Composable () -> Unit) {
             outline = colors.line, outlineVariant = colors.line, error = colors.danger,
         )
     }
+    val scheme = if (appearance.eink || appearance.material.glass) baseScheme.copy(
+        primaryContainer = colors.pill,onPrimaryContainer = colors.text,
+        secondary = colors.accent,onSecondary = colors.onAccent,secondaryContainer = colors.pill,onSecondaryContainer = colors.text,
+        tertiary = colors.accent,onTertiary = colors.onAccent,tertiaryContainer = colors.pill,onTertiaryContainer = colors.text,
+        errorContainer = colors.pill,onErrorContainer = colors.danger,surfaceTint = colors.accent,
+        inverseSurface = colors.text,inverseOnSurface = colors.bg,inversePrimary = colors.bg,
+    ) else baseScheme
+    val type = appearance.type
     val typography = Typography(
-        titleMedium = T.title, bodyLarge = T.body, bodyMedium = T.body,
-        labelLarge = T.bodyStrong, bodySmall = T.caption, labelMedium = T.caption,
+        titleMedium = type.title, bodyLarge = type.body, bodyMedium = type.body,
+        labelLarge = type.bodyStrong, bodySmall = type.caption, labelMedium = type.caption,
     )
-    CompositionLocalProvider(LocalColors provides colors) {
-        MaterialTheme(colorScheme = scheme, typography = typography, content = content)
+    CompositionLocalProvider(LocalColors provides colors,LocalVeilStyle provides appearance) {
+        MaterialTheme(colorScheme = scheme, typography = typography) { StyleEffects(appearance,content) }
     }
 }

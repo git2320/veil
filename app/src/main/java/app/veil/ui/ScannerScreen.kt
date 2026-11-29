@@ -37,10 +37,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.CircularProgressIndicator
+import app.veil.ui.theme.VeilProgress as CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.veil.ui.theme.VeilTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -93,7 +93,10 @@ import app.veil.scan.ScanImage
 import app.veil.scan.ScanRequest
 import app.veil.scan.ScanSource
 import app.veil.ui.theme.C
+import app.veil.ui.theme.styleBorder
+import app.veil.ui.theme.S
 import app.veil.ui.theme.D
+import app.veil.ui.theme.styleBorder
 import app.veil.ui.theme.ScanStyle
 import app.veil.ui.theme.T
 import kotlinx.coroutines.CancellationException
@@ -212,10 +215,10 @@ fun ScannerScreen(app: AppState, request: ScanRequest) {
                     onResult = accept, onError = { message = it })
                 ScanFrame()
             }
-            Column(Modifier.fillMaxSize().background(Brush.verticalGradient(
+            Column(Modifier.fillMaxSize().then(if (S.current.eink) Modifier else Modifier.background(Brush.verticalGradient(
                 0f to ScanStyle.chromeShade, 0.2f to Color.Transparent,
                 0.8f to Color.Transparent, 1f to ScanStyle.chromeShade,
-            )).systemBarsPadding()) {
+            ))).systemBarsPadding()) {
                 Row(Modifier.fillMaxWidth().height(D.bar).padding(horizontal = D.s2),
                     verticalAlignment = Alignment.CenterVertically) {
                     IconBtn(VeilIcons.Back, tr(R.string.ui_close_scanner), onClick = { app.closeScan() }, tint = ScanStyle.foreground)
@@ -227,7 +230,7 @@ fun ScannerScreen(app: AppState, request: ScanRequest) {
                         MarkedScanImage(captured, onSelect = { selected = it })
                     } else if (loading) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.clip(RoundedCornerShape(D.radiusS)).background(ScanStyle.message).padding(D.s6)) {
+                            modifier = Modifier.clip(RoundedCornerShape(S.card)).styleBorder().background(ScanStyle.message).padding(D.s6)) {
                             CircularProgressIndicator(color = ScanStyle.foreground, modifier = Modifier.size(D.icon))
                             Spacer(Modifier.height(D.s3))
                             Text(tr(R.string.ui_reading_image), style = T.body, color = ScanStyle.foreground)
@@ -253,7 +256,7 @@ fun ScannerScreen(app: AppState, request: ScanRequest) {
                     val status = message ?: if (!permission || !hasCamera) tr(R.string.ui_you_can_choose_a_photo_directly) else null
                     if (status != null) {
                         Text(status, style = T.body, color = ScanStyle.foreground, textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = D.s6).clip(RoundedCornerShape(D.radiusS))
+                            modifier = Modifier.padding(horizontal = D.s6).clip(RoundedCornerShape(S.card)).styleBorder()
                                 .background(ScanStyle.message).padding(horizontal = D.s4, vertical = D.s3)
                                 .semantics { liveRegion = LiveRegionMode.Polite })
                         Spacer(Modifier.height(D.s6))
@@ -284,6 +287,8 @@ fun ScannerScreen(app: AppState, request: ScanRequest) {
 @Composable
 private fun ScanFrame() {
     val frame = D.scanFrame
+    val shade = ScanStyle.scrim
+    val frameColor = ScanStyle.frame
     Canvas(Modifier.fillMaxSize()) {
         val availableHeight = (size.height - D.touch.toPx() * 4).coerceAtLeast(0f)
         val grid = D.s1.toPx()
@@ -291,12 +296,11 @@ private fun ScanFrame() {
         if (edge <= 0f) return@Canvas
         val x = (size.width - edge) / 2
         val y = (size.height - edge) / 2
-        val shade = ScanStyle.scrim
         drawRect(shade, size = Size(size.width, y))
         drawRect(shade, topLeft = Offset(0f, y + edge), size = Size(size.width, size.height - y - edge))
         drawRect(shade, topLeft = Offset(0f, y), size = Size(x, edge))
         drawRect(shade, topLeft = Offset(x + edge, y), size = Size(x, edge))
-        drawRect(ScanStyle.frame, topLeft = Offset(x, y), size = Size(edge, edge), style = Stroke(D.hairline.toPx()))
+        drawRect(frameColor, topLeft = Offset(x, y), size = Size(edge, edge), style = Stroke(D.hairline.toPx()))
         val corner = D.scanCorner.toPx()
         val corners = Path().apply {
             moveTo(x, y + corner); lineTo(x, y); lineTo(x + corner, y)

@@ -15,6 +15,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material3.*
+import app.veil.ui.theme.VeilTextButton as TextButton
+import app.veil.ui.theme.VeilButton as Button
+import app.veil.ui.theme.VeilProgress as CircularProgressIndicator
+import app.veil.ui.theme.VeilLinearProgress as LinearProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,7 +62,7 @@ fun AppIconSettings(app: AppState) {
                 row.forEach { preset ->
                     val checked = app.icons.current == preset
                     val image = remember(preset) { app.icons.preview(preset).asImageBitmap() }
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(D.radiusS))
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(S.card)).styleBorder()
                         .semantics { selected = checked }
                         .clickable(enabled = !applying) {
                             applying = true
@@ -71,7 +75,7 @@ fun AppIconSettings(app: AppState) {
                         }.padding(D.s4),horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(contentAlignment = Alignment.TopEnd) {
                             Image(image,null,modifier = Modifier.size(D.tile+D.s4)
-                                .border(if (checked) D.hairline*2 else D.hairline,if (checked) c.accent else c.line,RoundedCornerShape(D.radiusL))
+                                .border(if (checked) D.hairline*2 else D.hairline,if (checked) c.accent else c.line,RoundedCornerShape(S.control))
                                 .padding(D.s1))
                             if (checked) Icon(Icons.Rounded.Check,null,tint = c.accent,modifier = Modifier.size(D.s4))
                         }
@@ -85,7 +89,7 @@ fun AppIconSettings(app: AppState) {
     Group(tr(R.string.ui_custom_home_screen_icon)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = D.s4,vertical = D.s3),verticalAlignment = Alignment.CenterVertically) {
             val image = custom
-            if (image != null) Image(image.asImageBitmap(),tr(R.string.ui_custom_icon),modifier = Modifier.size(D.tile+D.s4).clip(RoundedCornerShape(D.radiusS)))
+            if (image != null) Image(image.asImageBitmap(),tr(R.string.ui_custom_icon),modifier = Modifier.size(D.tile+D.s4).clip(RoundedCornerShape(S.card)).styleBorder())
             else Icon(Icons.Rounded.AddPhotoAlternate,null,tint = c.textDim,modifier = Modifier.size(D.tile))
             Spacer(Modifier.weight(1f))
             TextButton(enabled = !busy,onClick = { choose() }) { Text(if (busy) tr(R.string.ui_loading) else if (image == null) tr(R.string.ui_choose_image) else tr(R.string.ui_change_image)) }
@@ -93,7 +97,7 @@ fun AppIconSettings(app: AppState) {
         if (custom != null) Button(enabled = !busy,onClick = {
             runCatching { app.icons.pinCustom() }.onSuccess { if (!it) app.browser.host?.toast(tr(R.string.ui_this_launcher_cannot_add_icons)) }
                 .onFailure { app.browser.host?.toast(tr(R.string.ui_could_not_add_home_screen_icon)) }
-        },shape = RoundedCornerShape(D.radiusS),modifier = Modifier.fillMaxWidth().padding(horizontal = D.s4,vertical = D.s2).heightIn(min = D.touch)) {
+        },shape = RoundedCornerShape(S.card),modifier = Modifier.fillMaxWidth().padding(horizontal = D.s4,vertical = D.s2).heightIn(min = D.touch)) {
             Text(tr(R.string.ui_add_to_home_screen),style = T.bodyStrong)
         }
     }

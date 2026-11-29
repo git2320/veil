@@ -14,6 +14,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
+import app.veil.ui.theme.VeilTextButton as TextButton
+import app.veil.ui.theme.VeilButton as Button
+import app.veil.ui.theme.VeilProgress as CircularProgressIndicator
+import app.veil.ui.theme.VeilLinearProgress as LinearProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +33,7 @@ import app.veil.AppState
 import app.veil.browser.ResourceKind
 import app.veil.download.*
 import app.veil.ui.theme.*
+import app.veil.ui.theme.VeilAlertDialog as AlertDialog
 import kotlinx.coroutines.*
 import java.net.URI
 import java.text.SimpleDateFormat
@@ -53,8 +58,19 @@ fun DownloadsScreen(app: AppState) {
     var export by remember { mutableStateOf<List<DownloadTask>?>(null) }
     val date = remember { SimpleDateFormat("MM-dd", Locale.CHINA) }
     fun toggle(task: DownloadTask) { selected = if (task.id in selected) selected - task.id else selected + task.id }
-    Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding()) {
-        TopBar(if (selecting) tr(R.string.ui_selected ,(selected.size).toString()) else tr(R.string.ui_downloads), { if (selecting) { selecting = false; selected = emptySet() } else app.downloadsOpen = false }) {
+    val glass = S.current.material.glass
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    @Composable fun filters() {
+        LazyRow(Modifier.fillMaxWidth().padding(vertical = D.s2),contentPadding = PaddingValues(horizontal = D.s4),
+            horizontalArrangement = Arrangement.spacedBy(D.s2)) {
+            items(DownloadCategory.entries) { category ->
+                DownloadFilter(category.label,filter == category) { filter = category; selected = emptySet() }
+            }
+        }
+    }
+    NativeStylePage {
+    Column(Modifier.fillMaxSize().background(if (glass) androidx.compose.ui.graphics.Color.Transparent else c.bg).statusBarsPadding().navigationBarsPadding()) {
+        TopBar(if (selecting) tr(R.string.ui_selected ,(selected.size).toString()) else if (glass && listState.firstVisibleItemIndex == 0) "" else tr(R.string.ui_downloads), { if (selecting) { selecting = false; selected = emptySet() } else app.downloadsOpen = false }) {
             if (selecting) {
                 TextButton(enabled = all.any { it.id in selected && it.state == DownloadState.COMPLETE }, onClick = { export = all.filter { it.id in selected && it.state == DownloadState.COMPLETE } }) { Text(tr(R.string.ui_export), style = T.bodyStrong) }
                 IconBtn(Icons.Rounded.DeleteOutline, tr(R.string.ui_delete), enabled = selected.isNotEmpty(), onClick = {
@@ -66,13 +82,12 @@ fun DownloadsScreen(app: AppState) {
                 TextButton(onClick = { selecting = true }) { Text(tr(R.string.ui_select), style = T.bodyStrong) }
             }
         }
-        LazyRow(Modifier.fillMaxWidth().padding(vertical = D.s2),contentPadding = PaddingValues(horizontal = D.s4),
-            horizontalArrangement = Arrangement.spacedBy(D.s2)) {
-            items(DownloadCategory.entries) { category ->
-                DownloadFilter(category.label,filter == category) { filter = category; selected = emptySet() }
+        if (!glass) filters()
+        LazyColumn(Modifier.weight(1f),state = listState, contentPadding = PaddingValues(bottom = D.s6)) {
+            if (glass) {
+                item { Text(tr(R.string.ui_downloads),style = T.large,color = c.text,modifier = Modifier.padding(horizontal = D.s6,vertical = D.s2)) }
+                stickyHeader { Box(Modifier.background(c.bg)) { filters() } }
             }
-        }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = D.s6)) {
             if (app.downloads.loading) item { Box(Modifier.fillMaxWidth().padding(D.touch), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = c.accent, modifier = Modifier.size(D.icon))
             } }
@@ -82,7 +97,7 @@ fun DownloadsScreen(app: AppState) {
             }
             if (ongoing.isNotEmpty()) item { SectionLabel(tr(R.string.ui_in_progress)) }
             items(ongoing, key = { it.id }) { task ->
-                Column(Modifier.padding(horizontal = D.s4, vertical = D.s1).fillMaxWidth().clip(RoundedCornerShape(D.radiusS))
+                Column(Modifier.padding(horizontal = D.s4, vertical = D.s1).fillMaxWidth().clip(RoundedCornerShape(S.card)).styleBorder()
                     .background(c.surface).combinedClickable(onClick = { if (selecting) toggle(task) }, onLongClick = { menu = task })) {
                     ListRow(task.name, caption = if (task.error.isNotEmpty()) task.error else listOf(task.state.label,
                         if (task.total > 0) "${(task.progress * 100).toInt()}%" else fileSize(task.received),
@@ -102,7 +117,7 @@ fun DownloadsScreen(app: AppState) {
             }
             if (completed.isNotEmpty()) item { SectionLabel(tr(R.string.ui_completed)) }
             items(completed, key = { it.id }) { task ->
-                Row(Modifier.padding(horizontal = D.s4, vertical = D.s1).fillMaxWidth().clip(RoundedCornerShape(D.radiusS))
+                Row(Modifier.padding(horizontal = D.s4, vertical = D.s1).fillMaxWidth().clip(RoundedCornerShape(S.card)).styleBorder()
                     .background(c.surface).combinedClickable(onClick = {
                         if (selecting) toggle(task)
                         else if (task.resource.kind != ResourceKind.OTHER || (task.pdf && Build.VERSION.SDK_INT >= 30)) app.previewTask = task
@@ -121,6 +136,7 @@ fun DownloadsScreen(app: AppState) {
             }
         }
     }
+    }
     menu?.let { task -> VeilSheet({ menu = null }) {
         if (task.state == DownloadState.COMPLETE) ListRow(tr(R.string.ui_export), onClick = { menu = null; export = listOf(task) })
         ListRow(tr(R.string.ui_rename), onClick = { menu = null; rename = task })
@@ -130,7 +146,7 @@ fun DownloadsScreen(app: AppState) {
     rename?.let { task ->
         var name by remember(task) { mutableStateOf(task.name) }
         AlertDialog(onDismissRequest = { rename = null }, title = { Text(tr(R.string.ui_rename), style = T.title) },
-            text = { FieldBox { PrivateField(name, { name = it }, Modifier.fillMaxWidth(), hint = tr(R.string.ui_name), autoFocus = true, selectAll = true) } },
+            text = { StyleDialogWindow(); FieldBox { PrivateField(name, { name = it }, Modifier.fillMaxWidth(), hint = tr(R.string.ui_name), autoFocus = true, selectAll = true) } },
             confirmButton = { TextButton(onClick = { rename = null; scope.launch { app.downloads.rename(task, name) } }) { Text(tr(R.string.ui_save)) } },
             dismissButton = { TextButton(onClick = { rename = null }) { Text(tr(R.string.ui_cancel)) } }, containerColor = c.surface)
     }
@@ -139,7 +155,7 @@ fun DownloadsScreen(app: AppState) {
         VeilSheet({ export = null }) {
             SwitchRow(tr(R.string.ui_delete_the_copy_in_veil_after_exporting), deleteAfter) { deleteAfter = it }
             Button(enabled = tasks.isNotEmpty(),modifier = Modifier.fillMaxWidth().padding(D.s4).heightIn(min = D.touch),
-                shape = RoundedCornerShape(D.radiusS),onClick = {
+                shape = RoundedCornerShape(S.card),onClick = {
                     export = null
                     if (tasks.isNotEmpty()) app.exportFiles?.invoke(tasks, deleteAfter)
                 }) { Text(tr(R.string.ui_export),style = T.bodyStrong) }
@@ -154,7 +170,7 @@ private fun DownloadThumbnail(app: AppState, task: DownloadTask) {
         val bitmap = withContext(Dispatchers.IO) { runCatching { previewThumbnail(app.downloads.store, task) }.getOrNull() }
         image = bitmap?.asImageBitmap()
     }
-    Box(Modifier.size(D.tile).clip(RoundedCornerShape(D.radiusS)).background(C.c.pill), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(D.tile).clip(RoundedCornerShape(S.card)).styleBorder().background(C.c.pill), contentAlignment = Alignment.Center) {
         if (image != null) Image(image!!, null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else Icon(resourceIcon(task.resource.kind), null, tint = C.c.textDim, modifier = Modifier.size(D.icon))
     }
