@@ -468,4 +468,8 @@
     <string name="ui_connection_not_secure">"Соединение не защищено"</string>
     <string name="ui_javascript">"JavaScript"</string>
     <string name="ui_allow_audible_autoplay">"Разрешить автовоспроизведение со звуком"</string>
+    <string name="ui_biometric_unlock">"Биометрическая разблокировка"</string>
+    <string name="ui_biometric_enabled">"Биометрическая разблокировка включена"</string>
+    <string name="ui_biometric_disabled">"Биометрическая разблокировка отключена"</string>
+    <string name="ui_biometric_failed">"Ошибка биометрической проверки"</string>
 </resources>

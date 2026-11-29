@@ -54,6 +54,11 @@ class Vault(context: Context) {
         val code = input.trim()
         val head = readHead() ?: return false
         val dek = unwrap(code, head) ?: return false
+        return unlockWithDek(dek)
+    }
+
+    @Synchronized
+    fun unlockWithDek(dek: ByteArray): Boolean {
         val decoded = runCatching { decode(VaultCrypto.open(dek, dataFile.readBytes())) }.getOrNull() ?: return false
         opened = Opened(dek, mutableStateListOf<VaultItem>().apply { addAll(decoded.first) }, decoded.second)
         return true

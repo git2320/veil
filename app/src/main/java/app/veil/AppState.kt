@@ -29,6 +29,7 @@ import kotlinx.coroutines.withContext
 
 /** UI-level state shared by all screens. One instance per process. */
 class AppState(context: Context) {
+    private val appContext = context.applicationContext
     val prefs = Prefs(context)
     val icons = app.veil.core.AppIcons(context,prefs)
     val menu = MenuLayoutStore(prefs)
@@ -330,6 +331,30 @@ class AppState(context: Context) {
         }
     }
 
+    fun openVaultBiometric(context: Context) {
+        if (vault.opened != null) {
+            vaultFrom = browser.current?.takeIf { !it.home && !it.vault && it.url.startsWith("http") }
+            editing = false
+            vaultOpen = true
+            return
+        }
+        app.veil.vault.VaultBiometric.unlock(context, tr(R.string.ui_private_space), tr(R.string.ui_cancel)) { dek ->
+            if (dek == null) return@unlock
+            scope.launch {
+                val ok = withContext(Dispatchers.Default) { vault.unlockWithDek(dek) }
+                if (!ok) {
+                    app.veil.vault.VaultBiometric.disable(appContext)
+                    browser.host?.toast(tr(R.string.ui_biometric_failed))
+                    return@launch
+                }
+                downloads.privateOpened()
+                vaultFrom = browser.current?.takeIf { !it.home && !it.vault && it.url.startsWith("http") }
+                editing = false
+                vaultOpen = true
+            }
+        }
+    }
+
     fun openVaultAddress(text: String): Boolean {
         if (vault.opened == null) return false
         val url = Search.resolve(text,prefs) ?: return false
@@ -408,7 +433,10 @@ class AppState(context: Context) {
             try {
                 downloads.destroyPrivate()
                 lockVault()
-                withContext(Dispatchers.IO) { vault.destroy() }
+                withContext(Dispatchers.IO) {
+                    app.veil.vault.VaultBiometric.disable(appContext)
+                    vault.destroy()
+                }
             } catch (_: Exception) { browser.host?.toast(tr(R.string.ui_could_not_delete)) }
         }
     }

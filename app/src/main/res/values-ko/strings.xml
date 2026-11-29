@@ -468,4 +468,8 @@
     <string name="ui_connection_not_secure">"연결이 암호화되지 않음"</string>
     <string name="ui_javascript">"JavaScript"</string>
     <string name="ui_allow_audible_autoplay">"소리 포함 자동 재생 허용"</string>
+    <string name="ui_biometric_unlock">"생체 인식으로 잠금 해제"</string>
+    <string name="ui_biometric_enabled">"생체 인식 잠금 해제가 활성화됨"</string>
+    <string name="ui_biometric_disabled">"생체 인식 잠금 해제가 비활성화됨"</string>
+    <string name="ui_biometric_failed">"생체 인식 인증에 실패했습니다"</string>
 </resources>

@@ -468,4 +468,8 @@
     <string name="ui_connection_not_secure">"连接未加密"</string>
     <string name="ui_javascript">"JavaScript"</string>
     <string name="ui_allow_audible_autoplay">"允许有声自动播放"</string>
+    <string name="ui_biometric_unlock">"生物识别解锁"</string>
+    <string name="ui_biometric_enabled">"已启用生物识别解锁"</string>
+    <string name="ui_biometric_disabled">"已关闭生物识别解锁"</string>
+    <string name="ui_biometric_failed">"生物识别验证失败"</string>
 </resources>

@@ -475,4 +475,8 @@
     <string name="ui_connection_not_secure">"Connection is not encrypted"</string>
     <string name="ui_javascript">"JavaScript"</string>
     <string name="ui_allow_audible_autoplay">"Allow autoplay with sound"</string>
+    <string name="ui_biometric_unlock">"Biometric unlock"</string>
+    <string name="ui_biometric_enabled">"Biometric unlock enabled"</string>
+    <string name="ui_biometric_disabled">"Biometric unlock disabled"</string>
+    <string name="ui_biometric_failed">"Biometric verification failed"</string>
 </resources>

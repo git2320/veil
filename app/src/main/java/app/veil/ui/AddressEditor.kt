@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -144,6 +145,13 @@ fun AddressEditor(app: AppState) {
                 if (text.isNotEmpty() || quickEngine != null) {
                     IconBtn(Icons.Rounded.Cancel, tr(R.string.ui_clear), onClick = { text = ""; quickEngine = null }, size = D.pill, tint = c.textDim)
                 } else {
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    if (app.vault.exists() && app.veil.vault.VaultBiometric.isEnrolled(ctx)) {
+                        IconBtn(Icons.Rounded.Fingerprint, tr(R.string.ui_biometric_unlock), onClick = {
+                            hideKeyboard(view)
+                            app.openVaultBiometric(ctx)
+                        }, size = D.pill, tint = c.textDim)
+                    }
                     IconBtn(VeilIcons.Scan, tr(R.string.ui_scan), onClick = {
                         hideKeyboard(view)
                         app.startScan()
