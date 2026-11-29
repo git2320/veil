@@ -89,6 +89,12 @@ fun IconBtn(
 fun LetterTile(text: String, size: Dp = D.tile, modifier: Modifier = Modifier) {
     val c = C.c
     val letter = text.trim().firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "•"
+    if (S.current.material.glass) {
+        GlassSurface(modifier.size(size),outline = false,elevation = 2.dp) {
+            Text(letter,style = T.title,color = c.text,textAlign = TextAlign.Center,modifier = Modifier.align(Alignment.Center))
+        }
+        return
+    }
     Box(
         modifier.size(size).clip(RoundedCornerShape(S.card)).styleBorder().background(c.pill),
         contentAlignment = Alignment.Center,

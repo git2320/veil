@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -75,6 +76,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.veil.AppState
 import app.veil.browser.Tab
@@ -265,16 +267,9 @@ private fun BottomBar(app: AppState, tab: Tab?) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Address pill. 8dp side margin + 48dp buttons keep everything on the 4dp grid.
-        Row(
-            Modifier
-                .weight(1f)
-                .height(if (tab?.reader?.available == true || tab?.reader?.active == true) D.touch else D.pill)
-                .clip(RoundedCornerShape(S.control))
-                .background(c.pill)
-                .clickable { app.editing = true }
-                .padding(start = D.s3),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        BottomAddressSurface(Modifier.weight(1f),
+            if (tab?.reader?.available == true || tab?.reader?.active == true) D.touch else D.pill,
+            onClick = { app.editing = true }) {
             val leading = when {
                 !onPage -> Icons.Rounded.Search
                 tab!!.vault -> Icons.Rounded.Shield
@@ -326,11 +321,20 @@ private fun BottomBar(app: AppState, tab: Tab?) {
     }
 }
 
+@Composable private fun BottomAddressSurface(modifier: Modifier,height: Dp,onClick: () -> Unit,content: @Composable RowScope.() -> Unit) {
+    val shape = RoundedCornerShape(S.control)
+    if (S.current.material.glass) GlassSurface(modifier.height(height).clickable(onClick = onClick),
+        web = LocalVeilBackdrop.current == null,shape = shape,outline = false,elevation = 0.dp) {
+        Row(Modifier.fillMaxSize().padding(start = D.s3),verticalAlignment = Alignment.CenterVertically,content = content)
+    } else Row(modifier.height(height).clip(shape).background(C.c.pill).clickable(onClick = onClick).padding(start = D.s3),
+        verticalAlignment = Alignment.CenterVertically,content = content)
+}
+
 @Composable
 private fun TabCountButton(count: Int, onClick: () -> Unit) {
     val c = C.c
     Box(
-        Modifier.size(D.touch).clip(RoundedCornerShape(S.card)).styleBorder().clickable(onClick = onClick),
+        Modifier.size(D.touch).clip(RoundedCornerShape(S.card)).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Box(

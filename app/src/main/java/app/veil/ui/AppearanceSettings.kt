@@ -55,7 +55,7 @@ import app.veil.ui.theme.*
         }
         if (p.interfaceStyle == 1 && !p.eink) {
             Text(tr(R.string.appearance_glass_tint),style = T.body,color = C.c.text,modifier = Modifier.padding(horizontal = D.s4,vertical = D.s2))
-            Slider(value = p.glassTint.coerceIn(30,100).toFloat(),onValueChange = { p.glassTint = it.toInt() },valueRange = 30f..100f,
+            Slider(value = p.glassTint.coerceIn(GlassStyle.minimumTint,100).toFloat(),onValueChange = { p.glassTint = it.toInt() },valueRange = GlassStyle.minimumTint.toFloat()..100f,
                 modifier = Modifier.fillMaxWidth().heightIn(min = D.touch).padding(horizontal = D.s4).semantics { contentDescription = tr(R.string.appearance_glass_tint) })
             Row(Modifier.fillMaxWidth().padding(horizontal = D.s4)) {
                 Text(tr(R.string.appearance_clear),style = T.caption,color = C.c.textDim,modifier = Modifier.weight(1f))

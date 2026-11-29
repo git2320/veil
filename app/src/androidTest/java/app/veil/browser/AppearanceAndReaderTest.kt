@@ -200,7 +200,18 @@ class AppearanceAndReaderTest {
             if (InstrumentationRegistry.getArguments().getString("test_rotation") == "1") withContext(Dispatchers.Main) {
                 assertEquals("Changing styles must preserve landscape",android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,activity.requestedOrientation)
             }
-            instrument.uiAutomation.clearCache()
+            fun hasVisibleChoice(node: AccessibilityNodeInfo?): Boolean {
+                if (node == null) return false
+                if (node.isVisibleToUser && node.className?.toString() == "android.widget.RadioButton") return true
+                return (0 until node.childCount).any { hasVisibleChoice(node.getChild(it)) }
+            }
+            withTimeout(5000) {
+                while (true) {
+                    instrument.uiAutomation.clearCache()
+                    if (hasVisibleChoice(instrument.uiAutomation.rootInActiveWindow)) break
+                    delay(100)
+                }
+            }
             var choices = 0
             fun visit(node: AccessibilityNodeInfo?) {
                 if (node == null) return

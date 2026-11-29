@@ -129,7 +129,9 @@ internal fun MenuTile(item: MenuAction?, labels: Boolean, modifier: Modifier = M
         .alpha(if (!edit && item?.enabled == false) 0.35f else 1f).padding(top = inset),horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(D.touch),contentAlignment = Alignment.Center) {
             if (item != null) {
-                Box(Modifier.matchParentSize().clip(CircleShape).background(if (ink && item.active) c.accent else c.pill))
+                if (S.current.material.glass) GlassSurface(Modifier.matchParentSize(),
+                    web = LocalVeilBackdrop.current == null,shape = CircleShape,outline = false,elevation = 2.dp) {}
+                else Box(Modifier.matchParentSize().clip(CircleShape).background(if (ink && item.active) c.accent else c.pill))
                 Icon(item.icon,null,tint = tint,modifier = Modifier.size(D.icon))
                 if (item.count > 0) Text(if (item.count > 99) "99+" else item.count.toString(),style = T.caption,color = c.onAccent,textAlign = TextAlign.Center,
                     modifier = Modifier.align(Alignment.TopEnd).widthIn(min = D.s4).background(c.accent,CircleShape).padding(horizontal = D.s1))

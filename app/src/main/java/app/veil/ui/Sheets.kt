@@ -165,7 +165,10 @@ fun VeilSheet(
         shape = shape,scrimColor = Color.Black.copy(alpha = if (C.c.isDark) .45f else .18f)) {
         GlassSurface(Modifier.fillMaxWidth().onSizeChanged { if (it.height > height*.88f) full = true else if (it.height < height*.75f) full = false },
             web = LocalVeilBackdrop.current == null,shape = shape) {
-            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = D.s2)) { BottomSheetDefaults.DragHandle(); content() }
+            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = D.s2)) {
+                BottomSheetDefaults.DragHandle(modifier = Modifier.align(Alignment.CenterHorizontally))
+                content()
+            }
         }
     }
 }

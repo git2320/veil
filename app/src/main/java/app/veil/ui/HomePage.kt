@@ -119,7 +119,7 @@ fun HomePage(app: AppState) {
                             Column(
                                 Modifier
                                     .width(HOME_CELL)
-                                    .clip(RoundedCornerShape(S.card)).styleBorder()
+                                    .clip(RoundedCornerShape(S.card))
                                     .combinedClickable(
                                         onClick = { app.browser.open(bm.url) },
                                         onLongClick = { editing = bm },
@@ -147,7 +147,7 @@ fun HomePage(app: AppState) {
             }
             Spacer(Modifier.height(D.s6))
         }
-        if (S.current.material.glass) GlassSurface(Modifier.align(Alignment.TopEnd).padding(D.s2).size(D.touch),shape = CircleShape) {
+        if (S.current.material.glass) GlassSurface(Modifier.align(Alignment.TopEnd).padding(D.s2).size(D.touch),shape = CircleShape,outline = false,elevation = 2.dp) {
             IconBtn(VeilIcons.Scan,tr(R.string.ui_scan),{ app.startScan() })
         } else IconBtn(VeilIcons.Scan, tr(R.string.ui_scan), onClick = { app.startScan() },
             modifier = Modifier.align(Alignment.TopEnd).padding(D.s2))

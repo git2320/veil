@@ -29,7 +29,7 @@ class VeilStyleTest {
         }
     }
     @Test fun glassSettingsAreBoundedAndDeviceHintsAreConservative() {
-        assertEquals(.3f,resolveStyle(false,1,false,-1f).material.tint)
+        assertEquals(.1f,resolveStyle(false,1,false,-1f).material.tint)
         assertEquals(1f,resolveStyle(true,1,false,2f).material.tint)
         assertTrue(EinkDevices.matches("ONYX","BOOX","Page"))
         assertTrue(EinkDevices.matches("Hisense","Hisense","Hisense A9"))

@@ -16,6 +16,11 @@ import androidx.compose.ui.unit.sp
     val large: TextStyle = TextStyle(fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold),
 ) { val bodyStrong get() = body.copy(fontWeight = FontWeight.Medium) }
 @Immutable data class VeilMaterial(val glass: Boolean = false, val tint: Float = 1f)
+object GlassStyle {
+    const val minimumTint = 10
+    const val minimumWebTint = .84f
+    const val minimumFallbackTint = .76f
+}
 @Immutable data class VeilMotion(val reduced: Boolean = false,val pressScale: Float = 1f) {
     fun duration(ms: Int) = if (reduced) 0 else ms
     fun <T> springSpec(): androidx.compose.animation.core.SpringSpec<T> = androidx.compose.animation.core.spring(dampingRatio = .72f,stiffness = 700f)
@@ -46,7 +51,7 @@ internal fun resolveStyle(dark: Boolean, style: Int, eink: Boolean, tint: Float)
     val type = if (eink) VeilType().let { it.copy(title = it.title.copy(fontWeight = FontWeight.Bold),
         body = it.body.copy(fontWeight = FontWeight.Medium),caption = it.caption.copy(fontWeight = FontWeight.Medium)) } else VeilType()
     return VeilStyle(colors,if (glass) VeilShapes(24.dp,28.dp,28.dp) else VeilShapes(stroke = if (eink) 1.5.dp else 1.dp),
-        type,VeilMaterial(glass,if (glass) tint.coerceIn(0.3f,1f) else 1f),VeilMotion(eink,if (glass) .96f else 1f),
+        type,VeilMaterial(glass,if (glass) tint.coerceIn(GlassStyle.minimumTint/100f,1f) else 1f),VeilMotion(eink,if (glass) .96f else 1f),
         VeilControls(if (glass) Color(0xFF34C759) else colors.accent),VeilChrome(glass),eink)
 }
 

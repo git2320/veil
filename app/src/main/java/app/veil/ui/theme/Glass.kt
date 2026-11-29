@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 
 /** GPU-only backdrop of Veil's own content. A Gecko SurfaceView is never recorded. */
 class VeilBackdrop(val layer: GraphicsLayer) {
@@ -57,20 +58,21 @@ fun Modifier.recordVeilBackdrop(backdrop: VeilBackdrop?) = if (backdrop == null)
 
 @Composable fun Modifier.styleBorder(shape: Shape = RoundedCornerShape(S.card)): Modifier = when {
     S.current.eink -> border(S.stroke,C.c.text,shape)
-    S.current.material.glass -> border(1.dp,if (C.c.isDark) Color.White.copy(alpha = .16f) else Color.White.copy(alpha = .85f),shape)
+    S.current.material.glass -> border(1.dp,if (C.c.isDark) Color.White.copy(alpha = .12f) else Color.White.copy(alpha = .4f),shape)
     else -> this
 }
 
 @Composable fun GlassSurface(modifier: Modifier = Modifier,web: Boolean = false,
-    shape: Shape = RoundedCornerShape(S.card),content: @Composable BoxScope.() -> Unit) {
+    shape: Shape = RoundedCornerShape(S.card),outline: Boolean = true,elevation: Dp = 4.dp,
+    content: @Composable BoxScope.() -> Unit) {
     val style = S.current; val colors = C.c; val backdrop = LocalVeilBackdrop.current
     var origin by remember { mutableStateOf(Offset.Zero) }
     val glass = style.material.glass
     val canBlur = glass && !web && Build.VERSION.SDK_INT >= 31 && backdrop != null
-    val opacity = if (!glass) 1f else if (web) style.material.tint.coerceAtLeast(.96f)
-        else if (!canBlur) style.material.tint.coerceAtLeast(.88f) else style.material.tint
-    Box(modifier.then(if (glass) Modifier.shadow(4.dp,shape) else Modifier).clip(shape)
-        .onGloballyPositioned { origin = it.positionInRoot() }.styleBorder(shape)) {
+    val opacity = if (!glass) 1f else if (web) style.material.tint.coerceAtLeast(GlassStyle.minimumWebTint)
+        else if (!canBlur) style.material.tint.coerceAtLeast(GlassStyle.minimumFallbackTint) else style.material.tint
+    Box(modifier.then(if (glass && elevation > 0.dp) Modifier.shadow(elevation,shape) else Modifier).clip(shape)
+        .onGloballyPositioned { origin = it.positionInRoot() }.then(if (outline) Modifier.styleBorder(shape) else Modifier)) {
         if (canBlur && backdrop != null) {
             Box(Modifier.matchParentSize().graphicsLayer { renderEffect = BlurEffect(24f,24f,TileMode.Clamp) }
                 .drawWithContent { if (backdrop.available) translate(backdrop.origin.x-origin.x,backdrop.origin.y-origin.y) { drawLayer(backdrop.layer) } })
