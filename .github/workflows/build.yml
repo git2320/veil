@@ -22,10 +22,10 @@ jobs:
           java-version: '21'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install SDK packages
-        run: sdkmanager "platform-tools" "platforms;android-37.2" "build-tools;37.0.0"
+        uses: android-actions/setup-android@v4
+        with:
+          # v4 splits on spaces and skips the deprecated "tools" package.
+          packages: "platform-tools platforms;android-37.2 build-tools;37.0.0"
 
       - name: Check locale catalogs
         run: python3 tools/check_locales.py
