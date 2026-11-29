@@ -445,4 +445,6 @@
     <string name="update_download_failed">"更新下载失败，请重试"</string>
     <string name="update_install_failed">"无法打开安装界面"</string>
     <string name="update_allow_install">"允许安装更新"</string>
+    <string name="ui_custom_dns_url">"自定义 DNS 地址"</string>
+    <string name="ui_not_set">"未设置"</string>
 </resources>

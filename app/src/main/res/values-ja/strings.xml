@@ -445,4 +445,6 @@
     <string name="update_download_failed">"更新のダウンロードに失敗しました。再試行してください"</string>
     <string name="update_install_failed">"インストーラーを開けません"</string>
     <string name="update_allow_install">"更新のインストールを許可"</string>
+    <string name="ui_custom_dns_url">"カスタム DNS URL"</string>
+    <string name="ui_not_set">"未設定"</string>
 </resources>

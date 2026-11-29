@@ -126,7 +126,7 @@ fun SettingsScreen(app: AppState) {
             }
         }
         "theme" -> PickDialog(tr(R.string.ui_theme),themes,p.theme,{ picker = null }) { p.theme = it; app.applyAppearance() }
-        "doh" -> PickDialog(tr(R.string.ui_encrypted_dns),Engine.DOH_PROVIDERS.map { it.name },p.doh,{ picker = null }) { p.doh = it; Engine.applyDoh(it) }
+        "doh" -> PickDialog(tr(R.string.ui_encrypted_dns),Engine.DOH_PROVIDERS.map { it.name },p.doh,{ picker = null }) { p.doh = it; Engine.applyDoh(p) }
         "delay" -> PickDialog(tr(R.string.ui_delay),listOf(tr(R.string.ui_3_s),tr(R.string.ui_5_s)),if (p.autoClearDelay == 5) 1 else 0,{ picker = null }) { p.autoClearDelay = if (it == 0) 3 else 5 }
         "engine" -> EngineDialog(app,{ picker = null }) { e -> picker = null; engineForm = e ?: SearchEngine("","","https://",custom = true) }
     }

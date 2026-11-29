@@ -30,12 +30,22 @@ object Engine {
 
     data class Doh(val name: String, val uri: String)
 
+    const val DOH_CUSTOM_INDEX = 4
+
     val DOH_PROVIDERS get() = listOf(
         Doh(tr(R.string.ui_off), ""),
         Doh(tr(R.string.ui_alidns), "https://dns.alidns.com/dns-query"),
         Doh("DNSPod", "https://doh.pub/dns-query"),
         Doh("Cloudflare", "https://mozilla.cloudflare-dns.com/dns-query"),
+        Doh(tr(R.string.ui_custom), ""),
     )
+
+    fun resolveDohUri(prefs: Prefs): String =
+        if (prefs.doh == DOH_CUSTOM_INDEX) {
+            prefs.dohCustomUrl.trim().takeIf { it.startsWith("https://", ignoreCase = true) && it.length > 8 }.orEmpty()
+        } else {
+            DOH_PROVIDERS.getOrNull(prefs.doh)?.uri.orEmpty()
+        }
 
     lateinit var runtime: GeckoRuntime
         private set
@@ -69,10 +79,10 @@ object Engine {
             .consoleOutput(BuildConfig.DEBUG)
             .inputAutoZoomEnabled(false)
             .also { b ->
-                val doh = DOH_PROVIDERS.getOrNull(prefs.doh)
-                if (doh != null && doh.uri.isNotEmpty()) {
+                val uri = resolveDohUri(prefs)
+                if (uri.isNotEmpty()) {
                     b.trustedRecursiveResolverMode(GeckoRuntimeSettings.TRR_MODE_FIRST)
-                    b.trustedRecursiveResolverUri(doh.uri)
+                    b.trustedRecursiveResolverUri(uri)
                 }
             }
             .build()
@@ -376,12 +386,12 @@ object Engine {
         )
     }
 
-    fun applyDoh(index: Int) {
-        val doh = DOH_PROVIDERS.getOrNull(index) ?: DOH_PROVIDERS[0]
-        if (doh.uri.isEmpty()) {
+    fun applyDoh(prefs: Prefs) {
+        val uri = resolveDohUri(prefs)
+        if (uri.isEmpty()) {
             runtime.settings.setTrustedRecursiveResolverMode(GeckoRuntimeSettings.TRR_MODE_OFF)
         } else {
-            runtime.settings.setTrustedRecursiveResolverUri(doh.uri)
+            runtime.settings.setTrustedRecursiveResolverUri(uri)
             runtime.settings.setTrustedRecursiveResolverMode(GeckoRuntimeSettings.TRR_MODE_FIRST)
         }
     }

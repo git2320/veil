@@ -46,8 +46,9 @@ class Prefs(context: Context) {
     /** false = HTTPS-First (upgrade, fall back to http); true = HTTPS-Only (strict) */
     var httpsStrict by bool("https_strict", false)
     var safeBrowsing by bool("safe_browsing", false)
-    /** index into Engine.DOH_PROVIDERS; 0 = off */
+    /** index into Engine.DOH_PROVIDERS; 0 = off, 4 = custom */
     var doh by int("doh", 0)
+    var dohCustomUrl by string("doh_custom_url", "")
     var noScreenshots by bool("no_screenshots", false)
     var scanCameraAsked by bool("scan_camera_asked", false)
     var downloadNotificationAsked by bool("download_notification_asked", false)
