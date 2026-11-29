@@ -201,6 +201,27 @@ class Browser(private val context: Context, val prefs: Prefs) {
         closePopup()
     }
 
+    fun closeOthers(keep: Tab) {
+        tabs.filter { it !== keep }.forEach { close(it, keepHome = false) }
+        select(keep)
+    }
+
+    fun closeToRight(tab: Tab) {
+        val idx = tabs.indexOf(tab)
+        if (idx < 0 || idx >= tabs.lastIndex) return
+        tabs.drop(idx + 1).forEach { close(it, keepHome = false) }
+    }
+
+    fun switchAdjacent(delta: Int): Boolean {
+        if (tabs.size <= 1) return false
+        val idx = tabs.indexOfFirst { it.id == currentId }
+        if (idx < 0) return false
+        val next = (idx + delta).coerceIn(0, tabs.lastIndex)
+        if (next == idx) return false
+        select(tabs[next])
+        return true
+    }
+
     /**
      * Keeps one tab open at all times. A fresh Gecko session needs about a second to set itself
      * up (it loads about:blank first); a home tab that already exists makes the first search

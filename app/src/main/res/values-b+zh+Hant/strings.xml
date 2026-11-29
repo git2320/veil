@@ -449,4 +449,8 @@
     <string name="ui_not_set">"未設定"</string>
     <string name="ui_immediate">"立即"</string>
     <string name="ui_clear_on_screen_off">"關閉螢幕時清除全部"</string>
+    <string name="ui_more_actions">"更多動作"</string>
+    <string name="ui_close_other_tabs">"關閉其他分頁"</string>
+    <string name="ui_close_tabs_to_right">"關閉右側分頁"</string>
+    <string name="ui_filter_tabs">"篩選分頁"</string>
 </resources>

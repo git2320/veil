@@ -449,4 +449,8 @@
     <string name="ui_not_set">"Не задано"</string>
     <string name="ui_immediate">"Сразу"</string>
     <string name="ui_clear_on_screen_off">"Очищать всё при выключении экрана"</string>
+    <string name="ui_more_actions">"Другие действия"</string>
+    <string name="ui_close_other_tabs">"Закрыть другие вкладки"</string>
+    <string name="ui_close_tabs_to_right">"Закрыть вкладки справа"</string>
+    <string name="ui_filter_tabs">"Фильтр вкладок"</string>
 </resources>

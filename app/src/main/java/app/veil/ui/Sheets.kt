@@ -42,7 +42,11 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
@@ -181,6 +185,14 @@ fun VeilSheet(
 fun TabsSheet(app: AppState) {
     val c = C.c
     val b = app.browser
+    var searching by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var menuOpen by remember { mutableStateOf(false) }
+    val filtered = remember(b.tabs.toList(), query) {
+        val q = query.trim()
+        if (q.isEmpty()) b.tabs.toList()
+        else b.tabs.filter { it.label.contains(q, ignoreCase = true) || it.url.contains(q, ignoreCase = true) }
+    }
     VeilSheet({ app.tabsOpen = false }) {
         Row(
             Modifier.fillMaxWidth().height(D.bar).padding(start = D.s4, end = D.s2),
@@ -190,7 +202,34 @@ fun TabsSheet(app: AppState) {
             Spacer(Modifier.width(D.s2))
             Text(b.tabs.size.toString(), style = T.body, color = c.textDim)
             Spacer(Modifier.weight(1f))
-            if (b.tabs.isNotEmpty()) {
+            if (b.tabs.size > 1) {
+                IconBtn(Icons.Rounded.Search, tr(R.string.ui_search), onClick = {
+                    searching = !searching
+                    if (!searching) query = ""
+                })
+                Box {
+                    IconBtn(Icons.Rounded.MoreVert, tr(R.string.ui_more_actions), onClick = { menuOpen = true })
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        b.current?.let { cur ->
+                            DropdownMenuItem(
+                                text = { Text(tr(R.string.ui_close_other_tabs), style = T.body, color = c.text) },
+                                onClick = { menuOpen = false; b.closeOthers(cur) },
+                            )
+                            val curIdx = b.tabs.indexOf(cur)
+                            if (curIdx in 0 until b.tabs.lastIndex) {
+                                DropdownMenuItem(
+                                    text = { Text(tr(R.string.ui_close_tabs_to_right), style = T.body, color = c.text) },
+                                    onClick = { menuOpen = false; b.closeToRight(cur) },
+                                )
+                            }
+                        }
+                        DropdownMenuItem(
+                            text = { Text(tr(R.string.ui_close_all), style = T.bodyStrong, color = c.danger) },
+                            onClick = { menuOpen = false; b.closeAll(); app.tabsOpen = false },
+                        )
+                    }
+                }
+            } else if (b.tabs.isNotEmpty()) {
                 Text(
                     tr(R.string.ui_close_all), style = T.bodyStrong, color = c.danger,
                     modifier = Modifier.clip(RoundedCornerShape(S.card)).clickable {
@@ -205,7 +244,12 @@ fun TabsSheet(app: AppState) {
                 app.editing = true
             })
         }
-        if (b.tabs.isEmpty()) {
+        if (searching) {
+            FieldBox(Modifier.padding(horizontal = D.s4, vertical = D.s1)) {
+                PrivateField(query, { query = it }, hint = tr(R.string.ui_filter_tabs))
+            }
+        }
+        if (filtered.isEmpty()) {
             Text(
                 tr(R.string.ui_no_open_tabs), style = T.body, color = c.textDim, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(vertical = D.s6 * 2),
@@ -217,9 +261,9 @@ fun TabsSheet(app: AppState) {
                 contentPadding = PaddingValues(horizontal = D.s4, vertical = D.s2),
                 horizontalArrangement = Arrangement.spacedBy(D.s3),
                 verticalArrangement = Arrangement.spacedBy(D.s3),
-                modifier = Modifier.fillMaxWidth().height(maxH.coerceAtMost(((b.tabs.size + 1) / 2 * 100 + 16).dp)),
+                modifier = Modifier.fillMaxWidth().height(maxH.coerceAtMost(((filtered.size + 1) / 2 * 100 + 16).dp)),
             ) {
-                items(b.tabs, key = { it.id }) { t -> TabCard(t, t.id == b.currentId, {
+                items(filtered, key = { it.id }) { t -> TabCard(t, t.id == b.currentId, {
                     b.select(t)
                     app.tabsOpen = false
                 }, { b.close(t) }) }

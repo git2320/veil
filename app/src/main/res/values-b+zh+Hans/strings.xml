@@ -449,4 +449,8 @@
     <string name="ui_not_set">"未设置"</string>
     <string name="ui_immediate">"立即"</string>
     <string name="ui_clear_on_screen_off">"熄屏时清除全部"</string>
+    <string name="ui_more_actions">"更多操作"</string>
+    <string name="ui_close_other_tabs">"关闭其他标签页"</string>
+    <string name="ui_close_tabs_to_right">"关闭右侧标签页"</string>
+    <string name="ui_filter_tabs">"筛选标签页"</string>
 </resources>

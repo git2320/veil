@@ -449,4 +449,8 @@
     <string name="ui_not_set">"未設定"</string>
     <string name="ui_immediate">"即時"</string>
     <string name="ui_clear_on_screen_off">"画面オフ時にすべて消去"</string>
+    <string name="ui_more_actions">"その他の操作"</string>
+    <string name="ui_close_other_tabs">"他のタブを閉じる"</string>
+    <string name="ui_close_tabs_to_right">"右側のタブを閉じる"</string>
+    <string name="ui_filter_tabs">"タブを絞り込む"</string>
 </resources>
