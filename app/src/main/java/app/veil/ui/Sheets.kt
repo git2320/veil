@@ -281,18 +281,21 @@ fun UboPanel(app: AppState) {
     val b = app.browser
     val session = b.popup ?: return
     val bg = C.c.surface.toArgb()
+    val binary = S.current.binary
+    val contrast = app.prefs.eink && app.prefs.einkContrast
     val h = (LocalConfiguration.current.screenHeightDp * 0.62f).dp
     VeilSheet({ b.closePopup() }) {
         AndroidView(
             modifier = Modifier.fillMaxWidth().height(h),
             factory = { ctx ->
                 VeilGeckoView(ctx).apply {
-                    setTwoColors(app.prefs.eink && app.prefs.einkBinary)
+                    setInkDisplay(contrast,binary)
                     setAutofillEnabled(false)
                     coverUntilFirstPaint(bg)
                     setSession(session)
                 }
             },
+            update = { it.setInkDisplay(contrast,binary) },
             onRelease = { it.releaseSession() },
         )
     }

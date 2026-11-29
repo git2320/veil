@@ -81,7 +81,7 @@ fun IconBtn(
             }, onClickLabel = label),
         contentAlignment = Alignment.Center,
     ) {
-        if (text == null) Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(D.icon).alpha(if (enabled) 1f else 0.35f))
+        if (text == null) Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(D.icon).alpha(if (enabled || S.current.binary) 1f else 0.35f))
         else Text(text,style = T.bodyStrong,color = tint,modifier = Modifier.semantics { contentDescription = label })
     }
 }

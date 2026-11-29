@@ -82,6 +82,9 @@ internal fun menuActions(app: AppState): Map<String,MenuAction> {
         "theme" to MenuAction(if (dark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,if (dark) tr(R.string.ui_light_mode) else tr(R.string.ui_dark_mode),active = dark,run = {
             val theme = if (dark) 1 else 2; app.prefs.theme = theme; app.applyAppearance()
         }),
+        "eink" to MenuAction(Icons.Rounded.Contrast,tr(R.string.eink_mode),active = app.prefs.eink,run = {
+            app.prefs.eink = !app.prefs.eink; app.prefs.einkPromptSeen = true; app.applyAppearance()
+        }),
         "autoclear" to MenuAction(Icons.Rounded.AutoDelete,tr(R.string.ui_auto_clear),active = app.prefs.autoClear,run = {
             app.prefs.autoClear = !app.prefs.autoClear; app.downloads.onChanged?.invoke()
             if (!app.prefs.autoClear && app.downloads.activeCount > 0) requestDownloadNotifications(app)
@@ -126,7 +129,7 @@ internal fun MenuTile(item: MenuAction?, labels: Boolean, modifier: Modifier = M
             if (item != null) { contentDescription = item.label; if (item.count > 0) stateDescription = tr(R.string.ui_items ,(item.count).toString()) }
             if (!edit && item?.enabled == false) disabled()
         })
-        .alpha(if (!edit && item?.enabled == false) 0.35f else 1f).padding(top = inset),horizontalAlignment = Alignment.CenterHorizontally) {
+        .alpha(if (!edit && item?.enabled == false && !S.current.binary) 0.35f else 1f).padding(top = inset),horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(D.touch),contentAlignment = Alignment.Center) {
             if (item != null) {
                 if (S.current.material.glass) GlassSurface(Modifier.matchParentSize(),

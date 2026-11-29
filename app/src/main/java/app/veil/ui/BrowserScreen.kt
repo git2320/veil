@@ -225,18 +225,19 @@ private fun GeckoHost(app: AppState) {
     val bg = C.c.bg.toArgb()
     val b = app.browser
     val binary = S.current.binary
+    val contrast = app.prefs.eink && app.prefs.einkContrast
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { ctx ->
             VeilGeckoView(ctx).apply {
-                setTwoColors(binary)
+                setInkDisplay(contrast,binary)
                 // No Android autofill: it slows typing and hands form contents to the autofill app.
                 setAutofillEnabled(false)
                 coverUntilFirstPaint(bg)
                 b.attach(this)
             }
         },
-        update = { it.setTwoColors(binary) },
+        update = { it.setInkDisplay(contrast,binary) },
         onRelease = { b.detach(it) },
     )
 }

@@ -8,9 +8,11 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
@@ -24,8 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import app.veil.AppState
 import app.veil.core.AppIconPreset
 import app.veil.ui.theme.*
@@ -37,6 +39,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun AppIconSettings(app: AppState) {
     val c = C.c; val scope = rememberCoroutineScope()
+    val previewShape = RoundedCornerShape(16.dp)
     var custom by remember { mutableStateOf<Bitmap?>(null) }
     var busy by remember { mutableStateOf(false) }
     var applying by remember { mutableStateOf(false) }
@@ -62,9 +65,8 @@ fun AppIconSettings(app: AppState) {
                 row.forEach { preset ->
                     val checked = app.icons.current == preset
                     val image = remember(preset) { app.icons.preview(preset).asImageBitmap() }
-                    Column(Modifier.weight(1f).styleSurface(androidx.compose.ui.graphics.Color.Transparent,selected = checked,outline = false)
-                        .semantics { selected = checked }
-                        .clickable(enabled = !applying) {
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(S.card))
+                        .selectable(selected = checked,enabled = !applying,role = Role.RadioButton) {
                             applying = true
                             app.scope.launch {
                                 try { app.icons.select(preset) }
@@ -75,11 +77,13 @@ fun AppIconSettings(app: AppState) {
                         }.padding(D.s4),horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(contentAlignment = Alignment.TopEnd) {
                             Image(image,null,modifier = Modifier.size(D.tile+D.s4)
-                                .border(if (checked) D.hairline*2 else D.hairline,if (checked) c.accent else c.line,RoundedCornerShape(S.control))
-                                .padding(D.s1))
-                            if (checked) Icon(Icons.Rounded.Check,null,tint = c.accent,modifier = Modifier.size(D.s4))
+                                .clip(previewShape).border(if (checked) 2.dp else D.hairline,if (checked) c.accent else c.line,previewShape))
+                            if (checked) Box(Modifier.align(Alignment.TopEnd).offset(x = D.s1,y = -D.s1).size(20.dp)
+                                .background(c.accent,CircleShape),contentAlignment = Alignment.Center) {
+                                Icon(Icons.Rounded.Check,null,tint = c.onAccent,modifier = Modifier.size(12.dp))
+                            }
                         }
-                        Text(preset.label,style = if (checked) T.bodyStrong else T.body,color = selectionTextColor(checked),
+                        Text(preset.label,style = if (checked) T.bodyStrong else T.body,color = if (checked) c.accent else c.text,
                             modifier = Modifier.padding(top = D.s2))
                     }
                 }
@@ -89,7 +93,7 @@ fun AppIconSettings(app: AppState) {
     Group(tr(R.string.ui_custom_home_screen_icon)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = D.s4,vertical = D.s3),verticalAlignment = Alignment.CenterVertically) {
             val image = custom
-            if (image != null) Image(image.asImageBitmap(),tr(R.string.ui_custom_icon),modifier = Modifier.size(D.tile+D.s4).clip(RoundedCornerShape(S.card)).styleBorder())
+            if (image != null) Image(image.asImageBitmap(),tr(R.string.ui_custom_icon),modifier = Modifier.size(D.tile+D.s4).clip(previewShape).border(S.stroke,c.line,previewShape))
             else Icon(Icons.Rounded.AddPhotoAlternate,null,tint = c.textDim,modifier = Modifier.size(D.tile))
             Spacer(Modifier.weight(1f))
             TextButton(enabled = !busy,onClick = { choose() }) { Text(if (busy) tr(R.string.ui_loading) else if (image == null) tr(R.string.ui_choose_image) else tr(R.string.ui_change_image)) }

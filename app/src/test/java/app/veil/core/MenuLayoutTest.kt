@@ -8,7 +8,7 @@ class MenuLayoutTest {
     @Test fun defaultsMatchTheExistingMenuAndDownloadsAreOneFeature() {
         val menu = MenuLayout.defaults()
         assertEquals(listOf("refresh","copy_link","share","downloads","theme","adblock","translate","sniff"),menu.pages[0])
-        assertEquals(listOf("bookmark","scan","desktop","autoclear","new_tab","forward","menu_edit",null),menu.pages[1])
+        assertEquals(listOf("bookmark","scan","desktop","autoclear","new_tab","forward","menu_edit","eink"),menu.pages[1])
         assertEquals(listOf("panic","settings","exit","collapse"),menu.fixed)
         assertEquals(listOf("reader"),menu.available.map { it.id })
         assertEquals(6,MenuCatalog.features.first { it.id == "reader" }.introduced)

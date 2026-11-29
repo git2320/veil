@@ -346,10 +346,6 @@ object Engine {
 
     @androidx.annotation.OptIn(org.mozilla.geckoview.ExperimentalGeckoViewApi::class)
     fun applyAppearance(prefs: Prefs) {
-        val dark = prefs.theme == 2 || prefs.theme == 0 && appContext.resources.configuration.uiMode and
-            android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
-        val foreground = if (dark) "#FFFFFF" else "#000000"
-        val background = if (dark) "#000000" else "#FFFFFF"
         fun pref(name: String,value: Any?) {
             if (value == null) { GeckoPreferenceController.clearGeckoUserPref(name); return }
             when (value) {
@@ -359,12 +355,11 @@ object Engine {
             }
         }
         val contrast = prefs.eink && prefs.einkContrast
-        pref("browser.display.document_color_use",if (contrast) 2 else null)
-        pref("browser.display.use_system_colors",if (contrast) false else null)
-        pref("browser.display.foreground_color",if (contrast) foreground else null)
-        pref("browser.display.background_color",if (contrast) background else null)
-        pref("browser.anchor_color",if (contrast) foreground else null)
-        pref("browser.visited_color",if (contrast) foreground else null)
+        // Keep site styles and hit targets intact; grayscale/contrast belongs to the view layer.
+        // Clear the previous forced palette on existing installations as well.
+        pref("browser.display.document_color_use",if (contrast) 1 else null)
+        for (name in listOf("browser.display.use_system_colors","browser.display.foreground_color",
+            "browser.display.background_color","browser.anchor_color","browser.visited_color")) pref(name,null)
         pref("ui.prefersReducedMotion",if (prefs.eink && prefs.einkReducedMotion) 1 else null)
         pref("general.smoothScroll",if (prefs.eink && prefs.einkReducedMotion) false else null)
     }

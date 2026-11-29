@@ -13,7 +13,7 @@ data class MenuFeature(val id: String, @param:androidx.annotation.StringRes priv
 }
 
 object MenuCatalog {
-    const val VERSION = 6
+    const val VERSION = 7
     val features = listOf(
         MenuFeature("refresh",R.string.ui_web), MenuFeature("forward",R.string.ui_web,1), MenuFeature("bookmark",R.string.ui_web),
         MenuFeature("share",R.string.ui_web), MenuFeature("copy_link",R.string.ui_web), MenuFeature("desktop",R.string.ui_web),
@@ -21,7 +21,8 @@ object MenuCatalog {
         MenuFeature("reader",R.string.ui_tools,6),
         MenuFeature("sniff",R.string.ui_tools), MenuFeature("downloads",R.string.ui_tools),
         MenuFeature("adblock",R.string.ui_tools), MenuFeature("scan",R.string.ui_tools),
-        MenuFeature("theme",R.string.ui_display_and_privacy), MenuFeature("autoclear",R.string.ui_display_and_privacy), MenuFeature("panic",R.string.ui_display_and_privacy),
+        MenuFeature("theme",R.string.ui_display_and_privacy), MenuFeature("eink",R.string.ui_display_and_privacy,7),
+        MenuFeature("autoclear",R.string.ui_display_and_privacy), MenuFeature("panic",R.string.ui_display_and_privacy),
         MenuFeature("new_tab",R.string.ui_other,1), MenuFeature("menu_edit",R.string.ui_other,2), MenuFeature("collapse",R.string.ui_other), MenuFeature("settings",R.string.ui_other),
         MenuFeature("exit",R.string.ui_other,5),
     )
@@ -63,7 +64,7 @@ data class MenuLayout(val pages: List<List<String?>>, val fixed: List<String?>) 
     companion object {
         fun defaults() = MenuLayout(listOf(
             listOf("refresh","copy_link","share","downloads","theme","adblock","translate","sniff"),
-            listOf("bookmark","scan","desktop","autoclear","new_tab","forward","menu_edit",null),
+            listOf("bookmark","scan","desktop","autoclear","new_tab","forward","menu_edit","eink"),
         ),listOf("panic","settings","exit","collapse"))
 
         fun upgrade(previous: MenuLayout): MenuLayout {
@@ -120,6 +121,10 @@ class MenuLayoutStore(private val prefs: Prefs) {
         if (prefs.menuCatalogVersion < 4 && "translate" !in layout.used) {
             val next = if (layout.firstEmpty() == null) layout.addPage() ?: layout else layout
             next.firstEmpty()?.let { layout = next.place("translate",it) ?: next }
+        }
+        if (prefs.menuCatalogVersion < 7 && "eink" !in layout.used) {
+            val next = if (layout.firstEmpty() == null) layout.addPage() ?: layout else layout
+            next.firstEmpty()?.let { layout = next.place("eink",it) ?: next }
         }
         prefs.menuCatalogVersion = MenuCatalog.VERSION
         prefs.menuLayout = layout.json()

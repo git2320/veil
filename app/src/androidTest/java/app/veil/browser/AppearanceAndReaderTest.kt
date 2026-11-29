@@ -42,7 +42,7 @@ class AppearanceAndReaderTest {
             AppLanguage.select(activity,"zh-Hans")
             app.prefs.autoClear = false; app.prefs.noScreenshots = false
             app.prefs.interfaceStyle = 0; app.prefs.eink = false; app.prefs.theme = 1
-            app.settingsOpen = false; app.menuOpen = false; app.sniffOpen = false; app.downloadsOpen = false
+            app.settingsOpen = false; app.menuOpen = false; app.sniffOpen = false; app.downloadsOpen = false; app.editing = false
             app.closePreview(); app.closeScan(); app.browser.closeAll(); app.applyAppearance()
         }
         await { Engine.helper != null }
@@ -59,7 +59,7 @@ class AppearanceAndReaderTest {
     }
     @After fun cleanup() = runBlocking<Unit> {
         withContext(Dispatchers.Main) {
-            app.readerSettingsOpen = false; app.settingsOpen = false; app.menuOpen = false; app.browser.closeAll()
+            app.readerSettingsOpen = false; app.settingsOpen = false; app.menuOpen = false; app.editing = false; app.browser.closeAll()
             app.prefs.interfaceStyle = saved["interface_style"] as? Int ?: 0
             app.prefs.glassTint = saved["glass_tint"] as? Int ?: 75
             app.prefs.eink = saved["eink"] as? Boolean ?: false
@@ -169,7 +169,7 @@ class AppearanceAndReaderTest {
         val tab = withContext(Dispatchers.Main) { app.browser.newTab("${server.base}/page/reader") }
         await { !tab.loading && tab.reader.available }
         val before = evaluate(tab,"({y:scrollY,height:innerHeight,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,forced:matchMedia('(forced-colors: active)').matches})")
-        assertTrue(before.getBoolean("reduced")); assertTrue(before.getBoolean("forced"))
+        assertTrue(before.getBoolean("reduced")); assertFalse("E-ink must preserve the site's own layout",before.getBoolean("forced"))
         instrument.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_VOLUME_DOWN)
         delay(300)
         val after = evaluate(tab,"({y:scrollY})")

@@ -37,7 +37,7 @@ class MenuCustomizationTest {
             oldLayout = app.prefs.menuLayout; oldSeen = app.prefs.menuSeenVersion; oldLabels = app.prefs.menuLabels
             oldTheme = app.prefs.theme; oldClear = app.prefs.autoClear; oldSecure = app.prefs.noScreenshots
             if (app.menuEditorOpen) app.closeMenuEditor(false)
-            app.closePreview(); app.menuOpen = false; app.settingsOpen = false; app.prefs.autoClear = true
+            app.closePreview(); app.menuOpen = false; app.settingsOpen = false; app.editing = false; app.prefs.autoClear = true
             app.prefs.menuLabels = true; app.prefs.menuSeenVersion = 0; app.prefs.noScreenshots = false
             app.menu.change(MenuLayout.defaults().remove(MenuSlot(1,4))!!.remove(MenuSlot(1,5))); app.menu.finish()
             app.browser.newTab("${server.base}/page/menu")
@@ -47,7 +47,7 @@ class MenuCustomizationTest {
     @After fun cleanup() = runBlocking {
         withContext(Dispatchers.Main) {
             if (app.menuEditorOpen) app.closeMenuEditor(false)
-            app.menuOpen = false; app.settingsOpen = false; app.browser.closeAll()
+            app.menuOpen = false; app.settingsOpen = false; app.editing = false; app.browser.closeAll()
             app.menu.change(MenuLayout.read(oldLayout)); app.menu.finish()
             app.prefs.menuSeenVersion = oldSeen; app.prefs.menuLabels = oldLabels; app.prefs.theme = oldTheme
             app.prefs.autoClear = oldClear; app.prefs.noScreenshots = oldSecure; activity.finish()
@@ -205,6 +205,25 @@ class MenuCustomizationTest {
         store.change(store.layout.remove(MenuSlot(1,6))); store.finish()
         assertFalse(MenuLayoutStore(Prefs(isolated)).layout.used.contains("menu_edit"))
         isolated.getSharedPreferences("veil",0).edit().clear().commit()
+    }
+
+    @Test fun einkShortcutMigrationPreservesLayoutAndDoesNotRestoreUserRemovals() {
+        val isolated = object : android.content.ContextWrapper(instrument.targetContext) {
+            override fun getSharedPreferences(ignored: String,mode: Int) = baseContext.getSharedPreferences("eink_menu_migration_test",mode)
+        }
+        val shared = isolated.getSharedPreferences("veil",0)
+        shared.edit().clear().commit()
+        try {
+            val before = MenuLayout.defaults().remove(MenuSlot(1,7))!!.swap(MenuSlot(0,1),MenuSlot(0,2))!!
+            val prefs = Prefs(isolated).apply { menuLayout = before.json(); menuCatalogVersion = 6 }
+            val store = MenuLayoutStore(prefs)
+            assertEquals(before.pages[0],store.layout.pages[0])
+            assertEquals(before.fixed,store.layout.fixed)
+            assertEquals("eink",store.layout[MenuSlot(1,7)])
+            assertEquals(MenuCatalog.VERSION,prefs.menuCatalogVersion)
+            store.change(store.layout.remove(MenuSlot(1,7))); store.finish()
+            assertEquals(before,MenuLayoutStore(Prefs(isolated)).layout)
+        } finally { shared.edit().clear().commit() }
     }
 
     @Test fun tapEditingPersistsImmediatelyAndUndoKeepsHolesAndTheSettingsEntry() = runBlocking<Unit> {

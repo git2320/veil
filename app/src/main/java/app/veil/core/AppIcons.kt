@@ -14,6 +14,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.drawable.Icon
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.net.Uri
 import android.os.Build
 import android.util.AtomicFile
@@ -43,7 +44,15 @@ class AppIcons(private val context: Context, private val prefs: Prefs) {
     private val custom = File(context.noBackupFilesDir,"launcher-icon.png")
     val current get() = AppIconPreset.entries.firstOrNull { it.id == prefs.appIcon } ?: AppIconPreset.BLACK
 
-    fun preview(preset: AppIconPreset): Bitmap = requireNotNull(ContextCompat.getDrawable(context,preset.resource)).toBitmap(192,192)
+    fun preview(preset: AppIconPreset): Bitmap {
+        val drawable = requireNotNull(ContextCompat.getDrawable(context,preset.resource)).mutate()
+        if (drawable !is AdaptiveIconDrawable) return drawable.toBitmap(192,192)
+        // Use one consistent preview shape; launcher masks vary by device.
+        drawable.setBounds(0,0,192,192)
+        return Bitmap.createBitmap(192,192,Bitmap.Config.ARGB_8888).also { image ->
+            Canvas(image).let { canvas -> drawable.background.draw(canvas); drawable.foreground.draw(canvas) }
+        }
+    }
 
     suspend fun restore() = withContext(Dispatchers.IO) {
         val active = AppIconPreset.entries.filter { preset ->
