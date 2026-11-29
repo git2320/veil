@@ -463,4 +463,9 @@
     <string name="ui_read_aloud">"朗读"</string>
     <string name="ui_tts_unavailable">"语音朗读不可用"</string>
     <string name="ui_rate_x">"%1$sx"</string>
+    <string name="ui_site_info">"网站信息"</string>
+    <string name="ui_connection_secure">"连接已加密"</string>
+    <string name="ui_connection_not_secure">"连接未加密"</string>
+    <string name="ui_javascript">"JavaScript"</string>
+    <string name="ui_allow_audible_autoplay">"允许有声自动播放"</string>
 </resources>

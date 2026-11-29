@@ -463,4 +463,9 @@
     <string name="ui_read_aloud">"소리 내어 읽기"</string>
     <string name="ui_tts_unavailable">"음성 변환을 사용할 수 없습니다"</string>
     <string name="ui_rate_x">"%1$sx"</string>
+    <string name="ui_site_info">"사이트 정보"</string>
+    <string name="ui_connection_secure">"연결이 암호화됨"</string>
+    <string name="ui_connection_not_secure">"연결이 암호화되지 않음"</string>
+    <string name="ui_javascript">"JavaScript"</string>
+    <string name="ui_allow_audible_autoplay">"소리 포함 자동 재생 허용"</string>
 </resources>

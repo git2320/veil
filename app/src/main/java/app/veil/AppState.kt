@@ -65,6 +65,7 @@ class AppState(context: Context) {
 
     var editing by mutableStateOf(false)
     var zoomOpen by mutableStateOf(false)
+    var siteInfoOpen by mutableStateOf(false)
     fun toggleReaderTts(tab: Tab) {
         if (tts.speaking) {
             tts.stop()
@@ -370,6 +371,7 @@ class AppState(context: Context) {
         closeFind()
         tts.stop()
         zoomOpen = false
+        siteInfoOpen = false
         editing = false
         tabsOpen = false
         menuOpen = false

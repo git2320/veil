@@ -214,6 +214,7 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
         if (app.menuEditorOpen) MenuEditorScreen(app)
         if (app.readerSettingsOpen) ReaderSettings(app)
         if (app.zoomOpen && tab != null) ZoomSheet(app, tab)
+        if (app.siteInfoOpen && tab != null && !tab.home) SiteInfoSheet(app, tab)
         app.translations.tab?.takeIf { it in b.tabs }?.let { TranslationPanel(app,it) }
         b.requests.firstOrNull()?.let { RequestDialog(app, it) }
         if (!app.shield && !app.editing && !app.settingsOpen && !app.menuOpen && !app.tabsOpen &&
@@ -312,6 +313,43 @@ private fun ProgressLine(tab: Tab?) {
             )
         } else {
             Box(Modifier.fillMaxWidth().height(D.hairline).background(c.line))
+        }
+    }
+}
+
+@Composable
+private fun SiteInfoSheet(app: AppState, tab: Tab) {
+    val c = C.c
+    val b = app.browser
+    VeilSheet({ app.siteInfoOpen = false }) {
+        Column(Modifier.fillMaxWidth().padding(bottom = D.s4)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = D.s4, vertical = D.s3), verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    if (tab.vault) Icons.Rounded.Shield else if (tab.secure) Icons.Rounded.Lock else Icons.Rounded.Warning,
+                    null,
+                    tint = if (!tab.secure && !tab.vault) c.danger else c.accent,
+                    modifier = Modifier.size(D.icon),
+                )
+                Spacer(Modifier.width(D.s3))
+                Column(Modifier.weight(1f)) {
+                    Text(tab.host.ifBlank { tab.label }, style = T.title, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        if (tab.secure) tr(R.string.ui_connection_secure) else tr(R.string.ui_connection_not_secure),
+                        style = T.caption,
+                        color = if (tab.secure) c.textDim else c.danger,
+                    )
+                }
+            }
+            Group {
+                SwitchRow(tr(R.string.ui_javascript), !tab.jsDisabled) { b.toggleTabJs(tab) }
+                SwitchRow(tr(R.string.ui_allow_audible_autoplay), tab.allowAudibleAutoplay) { b.toggleTabAutoplay(tab) }
+                ValueRow(tr(R.string.ui_user_agent), tab.identity.label) { app.siteInfoOpen = false; app.identityTab = tab }
+                ValueRow(tr(R.string.ui_page_zoom), "${tab.reader.zoomPercent}%") { app.siteInfoOpen = false; app.zoomOpen = true }
+                ValueRow(tr(R.string.ui_ad_blocking), if (app.prefs.adblock) tr(R.string.ui_on) else tr(R.string.ui_off)) {
+                    app.siteInfoOpen = false
+                    if (!b.openUboPanel()) b.host?.toast(tr(R.string.ui_ad_blocker_is_still_loading))
+                }
+            }
         }
     }
 }
@@ -425,9 +463,12 @@ private fun BottomBar(app: AppState, tab: Tab?) {
                 else -> Icons.Rounded.Warning
             }
             Icon(
-                leading, contentDescription = null,
+                leading,
+                contentDescription = if (onPage) tr(R.string.ui_site_info) else null,
                 tint = if (onPage && !tab!!.secure && !tab.vault) c.danger else c.textDim,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier
+                    .then(if (onPage) Modifier.clip(RoundedCornerShape(100.dp)).clickable { app.siteInfoOpen = true }.padding(D.s1) else Modifier)
+                    .size(16.dp),
             )
             Spacer(Modifier.width(D.s2))
             Text(

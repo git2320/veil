@@ -196,6 +196,17 @@ class Browser(private val context: Context, val prefs: Prefs) {
         if (keepHome) ensureTab()
     }
 
+    fun toggleTabJs(tab: Tab) {
+        tab.jsDisabled = !tab.jsDisabled
+        tab.session.settings.allowJavascript = !tab.jsDisabled
+        tab.session.reload()
+    }
+
+    fun toggleTabAutoplay(tab: Tab) {
+        tab.allowAudibleAutoplay = !tab.allowAudibleAutoplay
+        tab.session.reload()
+    }
+
     fun closeAll(keepHome: Boolean = true) {
         tabs.toList().forEach { close(it,keepHome) }
         closePopup()
