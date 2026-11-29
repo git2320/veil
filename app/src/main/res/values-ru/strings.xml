@@ -458,4 +458,5 @@
     <string name="ui_find_next">"Следующее совпадение"</string>
     <string name="ui_page_zoom">"Масштаб страницы"</string>
     <string name="ui_set_as_default">"Сделать по умолчанию"</string>
+    <string name="ui_edge_gestures">"Навигация свайпом от края"</string>
 </resources>

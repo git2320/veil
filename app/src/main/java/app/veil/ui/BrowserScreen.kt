@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,6 +71,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -133,6 +135,33 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 GeckoHost(app)
                 if (showHome) Box(Modifier.fillMaxSize().recordVeilBackdrop(if (floating) backdrop else null)) { HomePage(app) }
+                if (app.prefs.edgeGestures && !showHome && !b.fullscreen) {
+                    val edgeThreshold = with(LocalDensity.current) { 56.dp.toPx() }
+                    if (tab?.canBack == true) {
+                        Box(
+                            Modifier.align(Alignment.CenterStart).width(16.dp).fillMaxSize()
+                                .pointerInput(tab.id, tab.canBack) {
+                                    var drag = 0f
+                                    detectHorizontalDragGestures(
+                                        onDragStart = { drag = 0f },
+                                        onDragEnd = { if (drag > edgeThreshold) tab.session.goBack() },
+                                    ) { _, amount -> drag += amount }
+                                },
+                        )
+                    }
+                    if (tab?.canForward == true) {
+                        Box(
+                            Modifier.align(Alignment.CenterEnd).width(16.dp).fillMaxSize()
+                                .pointerInput(tab.id, tab.canForward) {
+                                    var drag = 0f
+                                    detectHorizontalDragGestures(
+                                        onDragStart = { drag = 0f },
+                                        onDragEnd = { if (drag < -edgeThreshold) tab.session.goForward() },
+                                    ) { _, amount -> drag += amount }
+                                },
+                        )
+                    }
+                }
             }
             if (!floating && !b.fullscreen && !(imeVisible && pageOwnsIme)) {
                 Column(Modifier.background(c.surface).navigationBarsPadding()) {
@@ -341,9 +370,21 @@ private fun BottomBar(app: AppState, tab: Tab?) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Address pill. 8dp side margin + 48dp buttons keep everything on the 4dp grid.
-        BottomAddressSurface(Modifier.weight(1f),
+        val swipeThreshold = with(LocalDensity.current) { 56.dp.toPx() }
+        BottomAddressSurface(
+            Modifier.weight(1f).pointerInput(app.browser.tabs.size, app.browser.currentId) {
+                var drag = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { drag = 0f },
+                    onDragEnd = {
+                        if (drag < -swipeThreshold) app.browser.switchAdjacent(1)
+                        else if (drag > swipeThreshold) app.browser.switchAdjacent(-1)
+                    },
+                ) { _, amount -> drag += amount }
+            },
             if (tab?.reader?.available == true || tab?.reader?.active == true) D.touch else D.pill,
-            onClick = { app.editing = true }) {
+            onClick = { app.editing = true },
+        ) {
             val leading = when {
                 !onPage -> Icons.Rounded.Search
                 tab!!.vault -> Icons.Rounded.Shield

@@ -71,6 +71,7 @@ import app.veil.ui.theme.*
     }
     Group {
         ValueRow(tr(R.string.ui_page_zoom),"${p.pageZoom}%") { zoomPicker = true }
+        SwitchRow(tr(R.string.ui_edge_gestures),p.edgeGestures) { p.edgeGestures = it }
     }
     if (zoomPicker) {
         val levels = listOf(75, 85, 100, 115, 125, 150, 175, 200)
