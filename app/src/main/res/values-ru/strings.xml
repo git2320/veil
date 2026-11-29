@@ -447,4 +447,6 @@
     <string name="update_allow_install">"Разрешить установку обновлений"</string>
     <string name="ui_custom_dns_url">"Свой URL DNS"</string>
     <string name="ui_not_set">"Не задано"</string>
+    <string name="ui_immediate">"Сразу"</string>
+    <string name="ui_clear_on_screen_off">"Очищать всё при выключении экрана"</string>
 </resources>

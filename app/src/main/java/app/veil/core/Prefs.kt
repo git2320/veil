@@ -75,6 +75,7 @@ class Prefs(context: Context) {
     /** Browsing traces: cleared by panic; private-space selections never enter this map. */
     var identitySites by string("identity_sites", "{}")
     var autoClearDelay by int("auto_clear_delay", 3)
+    var clearOnScreenOff by bool("clear_on_screen_off", false)
 
     private fun int(key: String, def: Int) = pref(key, def, { k, d -> getInt(k, d) }, { k, v -> putInt(k, v) })
     private fun long(key: String, def: Long) = pref(key, def, { k, d -> getLong(k, d) }, { k, v -> putLong(k, v) })

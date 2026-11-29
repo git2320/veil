@@ -160,6 +160,12 @@ class BrowserActivity : ComponentActivity(), Host {
 
         readMotionScale()
         contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),false,motionObserver)
+        registerReceiver(screenOffReceiver, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF))
+        if (intent?.action == "app.veil.action.PANIC") {
+            app.panic()
+            finishAndRemoveTask()
+            return
+        }
         val composition = window.decorView.createLifecycleAwareWindowRecomposer(motionScale,lifecycle)
         setContent(parent = composition) {
             val dark = isDark(app.prefs.theme)
@@ -260,6 +266,15 @@ class BrowserActivity : ComponentActivity(), Host {
         }
     }
 
+    private val screenOffReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_SCREEN_OFF && app.prefs.clearOnScreenOff) {
+                app.panic()
+                finishAndRemoveTask()
+            }
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         handler.removeCallbacks(autoClear)
@@ -277,6 +292,7 @@ class BrowserActivity : ComponentActivity(), Host {
 
     override fun onDestroy() {
         contentResolver.unregisterContentObserver(motionObserver)
+        runCatching { unregisterReceiver(screenOffReceiver) }
         handler.removeCallbacks(autoClear)
         if (isFinishing) {
             // A fresh activity may already own these callbacks during a quick reopen.

@@ -447,4 +447,6 @@
     <string name="update_allow_install">"更新のインストールを許可"</string>
     <string name="ui_custom_dns_url">"カスタム DNS URL"</string>
     <string name="ui_not_set">"未設定"</string>
+    <string name="ui_immediate">"即時"</string>
+    <string name="ui_clear_on_screen_off">"画面オフ時にすべて消去"</string>
 </resources>

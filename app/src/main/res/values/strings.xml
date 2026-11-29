@@ -454,4 +454,6 @@
     <string name="update_allow_install">"Allow update installation"</string>
     <string name="ui_custom_dns_url">"Custom DNS URL"</string>
     <string name="ui_not_set">"Not set"</string>
+    <string name="ui_immediate">"Immediate"</string>
+    <string name="ui_clear_on_screen_off">"Clear all when screen turns off"</string>
 </resources>

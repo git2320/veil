@@ -447,4 +447,6 @@
     <string name="update_allow_install">"업데이트 설치 허용"</string>
     <string name="ui_custom_dns_url">"사용자 지정 DNS URL"</string>
     <string name="ui_not_set">"설정되지 않음"</string>
+    <string name="ui_immediate">"즉시"</string>
+    <string name="ui_clear_on_screen_off">"화면이 꺼질 때 모두 지우기"</string>
 </resources>
