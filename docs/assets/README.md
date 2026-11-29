@@ -1,29 +1,29 @@
-# 演示素材
+# Demo assets
 
-[← 返回首页](../../README.md)
+[← Back to README](../../README.md)
 
-这些素材来自 Veil 1.0.1 debug 版的 Android 16（API 36）模拟器实拍，拍摄日期为 2026-11-28。未修改应用布局或解除资源预览的截屏保护。
+These assets are screenshots from the Android 16 (API 36) emulator running the Veil 1.0.1 debug build, captured on 2026-11-28. The app layout was not modified and the screenshot protection on resource previews was not disabled.
 
-| 文件 | 内容 |
+| File | Contents |
 | --- | --- |
-| `veil-mark.svg` | 按应用原有 V 形与面纱向量路径绘制的项目标志 |
-| `home.png` | 深色首页，包含四个示例收藏 |
-| `sniffer.png` | 本地画廊的资源嗅探，标准深度与图片缩略图 |
-| `downloads.png` | 下载管理，示例视频、图片和文档 |
-| `menu.png` | 当前默认菜单第一页 |
-| `customize.png` | 当前默认菜单的编辑界面 |
-| `personalization.png` | 浅色个性化设置 |
-| `menu-demo.gif` | 连续录屏：菜单翻页、进入编辑、拖动交换、撤销、返回 |
+| `veil-mark.svg` | Project logo drawn from the app's existing V shape and veil vector path |
+| `home.png` | Dark home screen with four sample bookmarks |
+| `sniffer.png` | Resource sniffing of a local gallery, Standard depth, with image thumbnails |
+| `downloads.png` | Downloads manager with sample video, image, and document files |
+| `menu.png` | First page of the current default menu |
+| `customize.png` | Editing screen of the current default menu |
+| `personalization.png` | Personalization settings in light theme |
+| `menu-demo.gif` | Continuous recording: paging the menu, entering edit mode, dragging to swap, undoing, and going back |
 
-## 示例内容与处理
+## Sample content and processing
 
-- 收藏是 GitHub、Wikipedia、MDN、Mozilla 的示例入口，不代表内置推荐或合作关系。
-- 画廊通过模拟器的回环地址加载；风景图由几何图形和渐变生成，视频由同一图片生成，文档是简短的演示文本。没有使用用户浏览内容或下载文件。
-- PNG 保留完整屏幕，等比缩至 540×1200；GIF 从 Android `screenrecord` 的连续录屏转换为 360×800、10 fps，裁去结尾等待时间并压缩调色板。
-- 截图中的界面使用简体中文；应用同时提供另外五种界面语言。
+- Bookmarks are sample entries for GitHub, Wikipedia, MDN, and Mozilla; they are not built-in recommendations or partnerships.
+- The gallery loads over the emulator's loopback address. Landscapes are generated from shapes and gradients, the video is made from the same image, and the document is a short demo text. No browsing content or downloaded files were used.
+- PNGs keep the full screen and are scaled proportionally to 540×1200. The GIF was converted from an Android `screenrecord` capture to 360×800 at 10 fps, with trailing idle time trimmed and the color palette compressed.
+- The screenshots show the interface in Simplified Chinese; the app also provides five other UI languages.
 
-## 后续更新
+## Updating these assets
 
-在专用模拟器安装当前 debug 版，使用本地示例资源复现相应界面。按应用设置允许普通界面截屏，使用 `adb -s <模拟器序列号> exec-out screencap -p` 截图、`screenrecord` 录制操作，再等比压缩素材。播放器和资源预览保持原有截屏保护。
+Install the current debug build on a dedicated emulator and reproduce the screens with local sample resources. Allow screenshots of normal UI in the app settings, capture with `adb -s <emulator-serial> exec-out screencap -p`, record actions with `screenrecord`, then scale the assets down proportionally. Keep the original screenshot protection on the player and resource previews.
 
-保留文件名以免破坏 README 链接，更新后检查小尺寸文字、浅色与深色显示、GIF 的操作连续性；不要把个人网页、账号、私密空间、通知或本机路径带入素材。
+Keep the file names so README links stay valid. After an update, check small text, light and dark display, and the continuity of the GIF; never include personal pages, accounts, private space, notifications, or local paths in the assets.

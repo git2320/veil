@@ -1,19 +1,19 @@
-# 更新与镜像
+# Updates and mirrors
 
-[← 返回首页](../README.md) · [隐私与数据](PRIVACY.md)
+[← Back to README](../README.md) · [Privacy and data](PRIVACY.md)
 
-在「设置 → 关于 → 检查更新」获取新版；更新页的「下载镜像」默认使用「自动选择最快」。
+Get new versions from **Settings → About → Check for updates**. The update page defaults to **Automatically choose fastest** under **Download mirror**.
 
-「自动检查更新」默认开启，可在更新页关闭。进入前台后延迟检查，每 24 小时最多自动检查一次；检查失败静默处理，也可随时手动重试。切到后台会取消尚未完成的自动检查，回到前台后可重新检查。发现新版本时显示弹窗，选择「查看更新」后进入更新页；下载和安装仍需主动操作。扫码、播放器、私密空间和其他操作面板打开时暂缓弹窗。
+**Automatically check for updates** is on by default and can be turned off on the update page. Checks are delayed after the app enters the foreground and run at most once every 24 hours; a failed check is silent, and you can retry manually at any time. Moving to the background cancels an unfinished automatic check, which can run again when you return. When a new version is found, a prompt appears; choosing **View update** opens the update page, while downloading and installing still require your action. The prompt is held back while the scanner, player, private space, or another action panel is open.
 
-- 自动模式并发读取各来源的安装包开头，按实际传输速度选择；下载失败或哈希不符时从其他来源重新开始，避免混用部分文件。
-- 内置 GitHub 直连、`gh-proxy.com`、`ghfast.top`。不可用的来源会显示状态；可主动重新测速。镜像可用性和速度随网络变化，测速结果只保存在内存。
-- 手动选择直连或某个镜像后，下载只使用该路线。
-- 自定义项填写 HTTPS 前缀，例如 `https://mirror.example/`。应用会在前缀后拼接原始 GitHub 下载地址；留空并完成可移除自定义项。
-- 版本信息优先通过 GitHub API 获取；API 不可达时，按照所选模式从发布附件 `update.json` 获取。不会把网页或私密空间的会话信息发送给镜像。
+- Automatic mode reads the beginning of the installer from each source in parallel and picks the one with the best measured speed. If a download fails or the hash does not match, it restarts from another source instead of mixing partial files.
+- Built-in sources are GitHub direct, `gh-proxy.com`, and `ghfast.top`. Unavailable sources show their status and can be retested. Mirror availability and speed change with your network, and speed results are kept only in memory.
+- After you choose direct or a specific mirror manually, downloads use only that route.
+- For a custom mirror, enter an HTTPS prefix such as `https://mirror.example/`. The app appends the original GitHub download URL to that prefix. Leaving it empty removes the custom entry after you confirm.
+- Version information comes from the GitHub API first; if the API is unreachable, it is read from the `update.json` release asset according to the selected mode. No web or private-space session data is sent to mirrors.
 
-测速会验证响应范围与 ZIP 文件头，拒绝把错误页面当作可用来源。完整下载还会校验长度和 SHA-256，安装前再次检查包名、版本、最低系统版本和与当前应用相同的签名。镜像不能绕过这些检查。
+Speed tests verify the response range and ZIP file header so error pages cannot be treated as working sources. A full download also checks length and SHA-256, and installation rechecks the package name, version, minimum system version, and a signature matching the installed app. Mirrors cannot bypass these checks.
 
-用于仓库文件的 CDN 并不一定支持 Releases 安装包，因此没有把截图中的所有地址直接加入列表。内置来源经过实际附件请求验证，用户配置的前缀采用相同的 HTTPS 和重定向检查。
+A CDN that works for repository files does not necessarily serve Releases installers, so not every address visible in screenshots was added to the list. Built-in sources are verified against real asset requests, and user-configured prefixes get the same HTTPS and redirect checks.
 
-开启自动检查后，前台检查版本也会发起更新请求；关闭后仅保留主动检查、测速和下载。自动检查只获取版本清单，不自动测速或下载安装包。
+With automatic checks enabled, foreground version checks also make an update request; when disabled, only manual checks, speed tests, and downloads remain. Automatic checks fetch only the version manifest and never run speed tests or download the installer on their own.

@@ -5,6 +5,23 @@ plugins {
 
 android {
     namespace = "app.veil"
+
+    // CI reads the password from repository Secrets; local builds use the fallback below.
+    // Gradle properties can also override it with -Pveil.storePassword / -Pveil.keyPassword.
+    fun signingValue(env: String, property: String, fallback: String): String =
+        System.getenv(env)?.takeIf { it.isNotBlank() }
+            ?: (project.findProperty(property) as? String)?.takeIf { it.isNotBlank() }
+            ?: fallback
+
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file("keystore/veil-release.jks")
+            storePassword = signingValue("VEIL_STORE_PASSWORD", "veil.storePassword", "Nokiazeb2320")
+            keyAlias = "veil"
+            keyPassword = signingValue("VEIL_KEY_PASSWORD", "veil.keyPassword", "Nokiazeb2320")
+        }
+    }
+
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
@@ -30,8 +47,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Personal-use build: signed with the local debug key. Replace before distributing.
-            signingConfig = signingConfigs.getByName("debug")
+            // Signed with the committed release keystore; credentials come from CI secrets.
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 

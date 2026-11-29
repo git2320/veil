@@ -1,71 +1,71 @@
-# 界面适配
+# UI adaptation
 
-[← 返回首页](../README.md) · [外观与阅读模式](APPEARANCE.md)
+[← Back to README](../README.md) · [Appearance and reading mode](APPEARANCE.md)
 
-界面使用同一套外观参数；经典、玻璃、墨水屏的配色与材质在共享组件中解析。墨水屏优先于玻璃，关闭透明材质与动效。
+The interface uses one set of appearance parameters; Classic, Glass, and E-ink colors and materials are resolved in shared components. E-ink takes priority over Glass and turns off transparent materials and motion.
 
-## 页面与组件
+## Pages and components
 
-| 范围 | 统一处理 |
+| Scope | Unified handling |
 | --- | --- |
-| 首页、底栏、地址编辑 | 背景、输入框、收藏图块、快捷搜索标签、图标按钮 |
-| 菜单与菜单编辑 | 同尺寸格子、玻璃底色、分组卡片、拖动预览、居中的面板拖动条 |
-| 下载、嗅探 | 分类标签、下载卡片、缩略图底色、进度、深度滑块、录制开关、多选、清晰度选择与导出按钮 |
-| 设置及所有子页 | 分组、预设选择、开关、滑块、语言包操作、图标选项及更新状态 |
-| 浏览器标识、翻译与阅读排版 | 面板材质、选中态、输入框、操作按钮、字号与透明度滑块 |
-| 私密空间与暗号设置 | 搜索框、收藏、卡片、提示与操作；入口保持隐藏 |
-| 网页提示 | 消息、输入、认证、权限、选项、长按菜单、日期与时间选择 |
-| 扫码、相册识别与结果 | 深色取景控件、选中状态、结果面板；截屏权限继续跟随设置 |
-| 图片、视频、音频与 PDF 预览 | 保留深色内容区域，统一控件面板、倍速、音量、亮度及进度配色；预览始终防截屏 |
-| 阅读层 | 正文维持适合阅读的纸张配色，翻页与图片控件跟随玻璃或墨水屏模式 |
+| Home screen, bottom bar, address editing | Background, input fields, bookmark tiles, quick-search chips, icon buttons |
+| Menu and menu editor | Same-size slots, glass backing, grouped cards, drag preview, centered panel handle |
+| Downloads and sniffer | Category chips, download cards, thumbnail backing, progress, depth slider, recording switch, multi-select, quality picker, export button |
+| Settings and every subpage | Groups, preset selection, switches, sliders, language pack actions, icon choices, update state |
+| Browser identity, translation, and reading layout | Panel material, selected state, input fields, action buttons, font-size and opacity sliders |
+| Private space and code setup | Search field, bookmarks, cards, prompts, and actions; the entry stays hidden |
+| Web prompts | Messages, inputs, authentication, permissions, choices, long-press menu, date and time pickers |
+| Scanner, gallery recognition, and results | Dark preview controls, selected state, result panel; screenshot permission still follows the setting |
+| Image, video, audio, and PDF preview | Dark content area retained, shared control panel, playback speed, volume, brightness, and progress colors; previews always block screenshots |
+| Reading layer | Article keeps paper-like colors suited to reading; page-turn and image controls follow Glass or E-ink mode |
 
-网页、系统照片选择器、输入法与系统安装器由各自的提供方绘制。应用不会为了玻璃效果捕获相机、视频或 Gecko 网页像素。
+Web pages, the system photo picker, keyboards, and the system installer are drawn by their own providers. The app never captures camera, video, or Gecko web pixels for the glass effect.
 
-## 开发接口
+## Development API
 
-- `Modifier.styleSurface`：用于已有行、列、图块的材质；布局、触控区域及滚动行为由调用方保留。`GlassSurface` 使用同一实现。
-- `VeilSwitch`、`VeilSlider`、`VeilCheckbox`、`VeilRadioButton`：统一操作和无障碍语义，保留 48dp 触控区域。
-- `VeilButton`、`VeilOutlinedButton`、`VeilTextButton`：统一形状、按压反馈与禁用状态；主要操作使用强调色。
-- `VeilAlertDialog`、`VeilSheet`：统一弹窗和面板；日历、时钟使用宽布局以保留选择区域。
-- `Modifier.mediaSurface`：用于深色取景、播放控件，不套用浅色界面的文字和底色。
+- `Modifier.styleSurface`: material for existing rows, columns, and tiles; the caller keeps layout, touch targets, and scroll behavior. `GlassSurface` uses the same implementation.
+- `VeilSwitch`, `VeilSlider`, `VeilCheckbox`, `VeilRadioButton`: unified actions and accessibility semantics, keeping 48dp touch targets.
+- `VeilButton`, `VeilOutlinedButton`, `VeilTextButton`: unified shape, press feedback, and disabled state; primary actions use the accent color.
+- `VeilAlertDialog`, `VeilSheet`: unified dialogs and panels; calendar and clock use wide layouts to preserve the selection area.
+- `Modifier.mediaSurface`: dark preview and playback controls, without applying light-theme text and backgrounds.
 
-卡片无需再重复叠加实色背景和外框。嵌套图标、缩略图和文字操作仅在确有区分作用时保留边界。
+Cards no longer need another solid background and outer border stacked on them. Nested icons, thumbnails, and text actions keep a boundary only when it actually distinguishes them.
 
-## 验证
+## Verification
 
-`UiStyleCoverageTest` 使用模拟器中的本地素材，遍历设置子页及主要面板，核验会话和偏好保留，并检查共享控件的点按、选择、进度设置和触控尺寸。日期／时间用例核对初始值及返回格式。设置、语言、阅读和播放器的既有测试继续覆盖对应交互。
+`UiStyleCoverageTest` uses local assets in an emulator to walk through settings subpages and the main panels, checking that sessions and preferences are retained, and exercising shared controls for taps, selection, progress setting, and touch size. Date/time cases check initial values and return formats. Existing language, reading, menu, and player tests continue to cover their interactions.
 
-传入 `capture_all_ui=true` 可在模拟器应用专属目录生成界面检查截图。私密空间仅使用测试数据；资源预览的截屏保护不会被测试关闭。
+Pass `capture_all_ui=true` to save UI inspection screenshots in the emulator's app-specific directory. Private space uses test data only, and screenshot protection on resource previews is never disabled by the tests.
 
-### 1.1.2 核验（2026-11-29）
+### 1.1.2 verification (2026-11-29)
 
-- 六语言共 498 项资源检查、38 项 JVM 测试、Release 构建及 Lint 通过。
-- 共享控件与逐页测试覆盖经典、玻璃、墨水屏的深浅色组合，验证 48dp 触控区域、滑块边缘拖动、无障碍操作、偏好保存及标签会话保留。
-- 31 项语言、阅读、菜单编辑及播放器回归无失败；外网阅读用例未启用，使用本地素材复测。
-- 俄语、1.6 倍字号、横屏下核对设置、控件和日期／时间弹窗；确认操作避让键盘，返回值保持原协议格式。
-- 本轮仅在模拟器安装与自动化验证，未安装到真机。
+- 498 resources across six languages, 38 JVM tests, a Release build, and lint all passed.
+- Shared-control and per-page tests cover Classic, Glass, and E-ink in both light and dark themes, verifying 48dp touch targets, slider edge dragging, accessibility actions, saved preferences, and retained tab sessions.
+- 31 language, reading, menu editing, and player regressions passed with no failures; live-network reading cases were disabled and retested with local assets.
+- Settings, controls, and date/time dialogs were checked at Russian language, 1.6× font size, and in landscape; actions avoid the keyboard and return values keep their original protocol format.
+- This round installed and verified on an emulator only, not on a physical phone.
 
-### 1.1.3 核验（2026-11-29）
+### 1.1.3 verification (2026-11-29)
 
-- 六语言共 509 项资源、40 项 JVM 测试、Release 构建及 Lint 通过。
-- 32 项界面与更新验收通过，覆盖首页搜索入口、整页黑白像素检查、六语言切换、偏好与标签会话保留，以及更新传输、选源、取消和签名校验。
-- 镜像设置另通过 1.6 倍字号、横屏和六语言用例；恢复系统字号后完成核对。
-- 禁止 GitHub 直连的真实网络测试通过：自动从社区镜像完整下载约 96 MB 的发布包，长度与 SHA-256 校验一致。
-- 开启整页双色后，9 项播放器回归通过，覆盖横屏比例、进度条、倍速、音量、亮度、自动收起、下载及受保护预览；尺寸检查排除后台 Gecko 纹理视图。
-- 本轮仅在模拟器安装与自动化验证，未安装到真机。
+- 509 resources across six languages, 40 JVM tests, a Release build, and lint all passed.
+- 32 UI and update acceptance cases passed, covering the home search entry, full-page black-and-white pixel checks, switching among six languages, retained preferences and tab sessions, and update transfer, source selection, cancellation, and signature checks.
+- Mirror settings also passed at 1.6× font size, in landscape, and across six languages; the system font size was restored afterwards.
+- A live-network test with GitHub direct blocked passed: a full ~96 MB release archive was downloaded from a community mirror, with length and SHA-256 matching.
+- With full-page two-color enabled, 9 player regressions passed, covering landscape ratio, seek bar, playback speed, volume, brightness, auto-hide, downloads, and protected previews; the size check excludes the background Gecko texture view.
+- This round installed and verified on an emulator only, not on a physical phone.
 
-### 1.1.4 核验（2026-11-29）
+### 1.1.4 verification (2026-11-29)
 
-- 六语言 509 项资源检查、40 项 JVM 测试、Release 构建及 Lint 通过。
-- 30 项界面回归通过，覆盖墨水屏菜单开关、菜单迁移及移除后不再补入、双色禁用图标可见性、搜索与实际点击，以及语言切换和会话保留。
-- 网页高对比不再启用网站的强制配色布局；本地页面验证样式保留、画布灰度、颜色恢复和触摸操作。双色检查等待纹理后端就绪后审计最终像素，避免在构建占用资源时误读旧画面。
-- Bing 真实搜索通过单独的主动联网用例；核对搜索结果以灰度正常显示，菜单仍可操作。
-- 图标设置实际截图核对玻璃深浅色与墨水屏，预览统一形状，选中标记不再叠加整格底色；所有界面自动化均在模拟器进行，未安装到手机。
+- 509 resources across six languages, 40 JVM tests, a Release build, and lint all passed.
+- 30 UI regressions passed, covering the e-ink menu switch, menu migration and no re-add after removal, visibility of disabled icons in two-color mode, search and actual taps, and language switching with session retention.
+- Web high contrast no longer activates a site's forced-colors layout; local pages verified style retention, canvas grayscale, color restoration, and touch actions. The two-color check waits for the texture backend to be ready before auditing final pixels, to avoid reading a stale frame while the build is busy.
+- Bing live search passed as a separate opt-in network case; results rendered correctly in grayscale and the menu stayed usable.
+- App icon previews were checked against real screenshots in Glass light/dark and E-ink, with consistent shapes, no duplicate outer ring or full selected background, and a thin border plus small check mark instead. All UI automation ran on an emulator and was not installed on a phone.
 
-### 1.1.5 核验（2026-11-29）
+### 1.1.5 verification (2026-11-29)
 
-- 六语言 513 项资源、40 项 JVM 测试、Release 构建及 Lint 通过。
-- 49 项界面、更新与播放器回归无失败，覆盖主题切换、最近任务背景色、空白搜索栏及其无障碍点击、标签会话保留、更新传输与安装校验；外网阅读用例未启用。
-- 自动检查验证默认开启、24 小时限制、后台取消、关闭后仍可手动检查、失败不弹错误，以及提示不会自行下载安装包。
-- 六语言的弹窗与开关遍历经典、玻璃和墨水屏，并在 1.6 倍字号、横屏下复测通过；模拟器字号与方向已恢复。
-- 测试 runner 临时关闭真实自动检查，结束后恢复原偏好。所有界面自动化仅在模拟器执行，未安装到手机。
+- 513 resources across six languages, 40 JVM tests, a Release build, and lint all passed.
+- 49 UI, update, and player regressions passed with no failures, covering theme switching, recent-task background color, the empty search bar and its accessibility tap, retained tab sessions, update transfer, and installation checks; live-network reading cases were disabled.
+- Automatic checks were verified for the default-on state, the 24-hour limit, cancellation on background, manual checking after turning it off, no error prompt on failure, and prompts that never download the installer by themselves.
+- Dialogs and switches in all six languages were walked through Classic, Glass, and E-ink, and retested at 1.6× font size and in landscape; emulator font size and orientation were restored.
+- The test runner temporarily disables real automatic checks and restores the original preference afterwards. All UI automation ran on an emulator and was not installed on a phone.

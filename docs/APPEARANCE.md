@@ -1,83 +1,83 @@
-# 外观与阅读模式
+# Appearance and reading mode
 
-[← 返回首页](../README.md) · [隐私与数据](PRIVACY.md) · [界面适配](UI.md)
+[← Back to README](../README.md) · [Privacy and data](PRIVACY.md) · [UI adaptation](UI.md)
 
-## 入口与组合
+## Entry points and combinations
 
-「设置 → 个性化」分别设置主题、界面风格和墨水屏模式：
+**Settings → Personalization** sets the theme, interface style, and e-ink mode separately:
 
-| 设置 | 选项 |
+| Setting | Options |
 | --- | --- |
-| 主题 | 跟随系统、浅色、深色 |
-| 界面风格 | 经典、玻璃 |
-| 墨水屏模式 | 开、关 |
+| Theme | Follow system, Light, Dark |
+| Interface style | Classic, Glass |
+| E-ink mode | On, Off |
 
-墨水屏模式优先于风格，覆盖配色、透明度和动效。关闭它后恢复原先选择的经典或玻璃风格。所有风格沿用相同的菜单格子、4dp 间距网格和触控尺寸。
+E-ink mode takes priority over style, overriding colors, transparency, and motion. Turning it off restores the previously chosen Classic or Glass style. All styles use the same menu slots, 4dp spacing grid, and touch sizes.
 
-菜单第二页默认放置「墨水屏模式」，点按即可切换，开启时反显。可在自定义菜单中移动或移除；升级时只补入空位，保留已有排列，后续主动移除不会再次补入。
+**E-ink mode** appears on page two of the menu by default. Tap it to toggle, with an inverse highlight when on. It can be moved or removed in menu customization. Upgrades only fill empty slots and preserve the existing arrangement; a later manual removal is not re-added.
 
-## 墨水屏
+## E-ink
 
-- 使用黑白背景、较深的次要文字、加重的字形和卡片边框；选中状态使用反显。
-- 原生动画时长归零，关闭水波纹，等待状态显示静态文字。菜单不增加半透明遮罩，网页加载进度分四档显示。
-- 默认开启「网页黑白高对比」和「减少网页动效」。高对比在 GPU 绘制阶段对网页做灰度和对比度处理，保留网站的原始样式、透明层及点击区域，不激活网站的强制配色布局；减少动效设置相应偏好并关闭平滑滚动。
-- Android 12+ 可在「墨水屏设置」打开「全页面黑白双色」，将网页、图片、画布、跨域框架及应用自己的界面统一为黑、白两色。它独立于网页高对比开关，默认关闭；系统状态栏、输入法与系统选择器由系统绘制。
-- 网页高对比和双色转换在 GPU 绘制阶段进行，不改变网页 DOM、不读取或保存网页与相机像素。开启任一项时使用 Gecko 纹理后端；关闭后立即恢复相应配色，标签、表单及网页脚本状态保留。当前视图保留纹理后端，避免切换回 SurfaceView 时出现黑屏；下次创建普通视图时恢复默认后端。
-- 「墨水屏设置」中可选择正常滚动、音量键或上下边缘翻页。音量键默认开启，每次移动一屏的 90%，保留 10% 重叠；预览播放器和网页全屏视频仍使用正常音量操作。
-- 防残影刷新可关闭，或选择每 5／10 次翻页执行黑白闪屏。它不依赖厂商接口，也不保证等同于设备原生的全刷。
-- 常见墨水屏设备只会收到一次可关闭的提示，不会自动更改设置。未被识别的设备也可手动启用。
+- Uses black-and-white backgrounds, darker secondary text, heavier glyphs, and card borders; the selected state uses inverse colors.
+- Native animation durations are zeroed, the ripple is off, and waiting states show static text. Menus add no translucent scrim, and page loading progress is shown in four steps.
+- **High-contrast web pages** and **Reduce web motion** are on by default. High contrast applies grayscale and contrast at the GPU drawing stage, preserving the site's original styles, transparent layers, and click areas without activating the site's forced-colors layout. Reduce motion sets the matching preference and disables smooth scrolling.
+- On Android 12+, **Full-page black and white** in **E-ink settings** unifies web pages, images, canvases, cross-origin frames, and the app's own interface into black and white. It is independent of web high contrast and off by default. The system status bar, keyboard, and system pickers are drawn by the system.
+- Web high contrast and two-color conversion happen at the GPU drawing stage. They do not change the page DOM or read or save web or camera pixels. When either is on, Gecko uses the texture backend; turning it off restores colors immediately while tabs, forms, and page script state are kept. The current view keeps the texture backend to avoid a black screen when switching back to SurfaceView; the next normal view restores the default backend.
+- **E-ink settings** offer normal scrolling, volume keys, or top/bottom edge page turns. Volume keys are on by default and move 90% of a screen per step, keeping a 10% overlap. The preview player and fullscreen web video still use normal volume controls.
+- Ghosting refresh can be off or run a black-and-white flash every 5 or 10 page turns. It does not rely on vendor APIs and is not guaranteed to match a device's native full refresh.
+- Common e-ink devices see one dismissible prompt; settings are never changed automatically. Unrecognized devices can enable the mode manually.
 
-模拟器可核对灰度、控件与动效。真实屏幕的刷新延迟、残影和厂商刷新策略需要在对应设备上核验。
+An emulator can check grayscale, controls, and motion. Refresh delay, ghosting, and vendor refresh policies on a real panel need checking on the device itself.
 
-## 玻璃
+## Glass
 
-采用系统字体和现有 Material 图标。玻璃材质、圆角、蓝色强调、绿色开关和悬浮底栏仅在选择玻璃风格后启用。
+Uses system fonts and the existing Material icons. Glass material, rounded corners, the blue accent, green switches, and the floating bottom bar are enabled only after Glass style is selected.
 
-- 底栏悬浮于页面上方；下滑时收成域名胶囊，上滑或点击胶囊展开。
-- 短面板留有侧边距，长面板扩展后贴边。设置、下载和私密空间使用大标题及分组布局。
-- 透明度滑杆控制原生界面的着色程度，支持 10%–100%。首页控件和菜单图标共用玻璃材质，网页上方保留最低着色值，保证文字不被网页背景干扰。
-- Android 12+ 在 Veil 自有内容上使用 GPU 背景模糊；旧系统使用着色材质。普通页面默认使用 Gecko 的 SurfaceView；玻璃本身不切换后端，工具栏和面板使用着色玻璃，不捕获网页像素制作模糊。
-- 按钮按下有缩放反馈和轻微触感；系统关闭动画或启用墨水屏时遵循相应动效设置。
+- The bottom bar floats above the page; it collapses into a domain pill when scrolling down and expands on scroll up or when the pill is tapped.
+- Short panels keep side margins; long panels expand edge to edge. Settings, downloads, and private space use large titles and grouped layouts.
+- The opacity slider controls the tint of the native interface from 10% to 100%. Home controls and menu icons share the glass material, and a minimum tint above web content keeps text legible against the page.
+- On Android 12+, Veil uses a GPU background blur for its own content; older systems use tinted material. Normal pages keep Gecko's SurfaceView by default. Glass never switches the backend: toolbars and panels use tinted glass and do not capture web pixels to build a blur.
+- Buttons scale slightly on press and give light haptic feedback; system animation-off and e-ink settings take precedence over motion.
 
-## 阅读模式
+## Reading mode
 
-页面正文就绪并适合阅读时，地址栏中出现阅读图标，无需等待第三方脚本等资源下载完毕。也可以将「阅读模式」从自定义菜单的「可添加」区域拖入菜单；升级不会自动改变已有菜单排列。
+When the article is ready and worth reading, a reading icon appears in the address bar without waiting for third-party scripts or other resources to finish. You can also drag **Reading mode** from the **Add** area of menu customization into the menu; upgrades never change an existing menu layout on their own.
 
-进入后显示正文、站点、标题、作者和估算阅读时长。点地址栏的「Aa」可调整：
+Once inside, the article, site, title, author, and estimated reading time are shown. Tap **Aa** in the address bar to adjust:
 
-| 排版 | 选项 |
+| Layout | Options |
 | --- | --- |
-| 字号 | 15–27，共 7 档 |
-| 行距 | 1.5、1.75、2.0 |
-| 版心 | 最大 560、680、800 |
-| 字体 | 系统无衬线、衬线、等宽 |
-| 对齐 | 左对齐、两端对齐 |
-| 配色 | 跟随界面、浅色、米色、深色、墨水屏 |
-| 图片 | 显示、隐藏 |
-| 翻页 | 滚动、分页；墨水屏下默认分页 |
+| Font size | 15–27, seven steps |
+| Line spacing | 1.5, 1.75, 2.0 |
+| Page width | max 560, 680, 800 |
+| Font | system sans-serif, serif, monospace |
+| Alignment | left, justified |
+| Colors | follow interface, Light, Beige, Dark, E-ink |
+| Images | show, hide |
+| Page turning | scroll, paginated; paginated by default in E-ink mode |
 
-分页时可点左右边缘、上一页／下一页按钮或音量键。点图片可全屏查看，支持双指缩放与拖动。点击退出或按返回键回到原网页；图片全屏时，返回键先关闭图片。
+When paginated, tap the left or right edge, the Previous/Next buttons, or use the volume keys. Tap an image to view it full screen with pinch zoom and panning. Tap exit or press Back to return to the original page; with an image full screen, Back closes the image first.
 
-正文提取使用随当前 GeckoView 提供的 Mozilla Readability。在 GeckoView 160 的模拟器实测中，内置 `about:reader` 显示“网址无效”，因此由 Veil 在原页面上方使用独立 Shadow DOM 排版，不进行第二次导航。
+Article extraction uses the Mozilla Readability bundled with the current GeckoView. In emulator tests with GeckoView 160, the built-in `about:reader` reported an invalid URL, so Veil lays out the text in a separate shadow DOM over the original page without a second navigation.
 
-正文经过标签与属性白名单过滤，链接限于 HTTP/HTTPS。图片只使用已经加载的原图，在内存画布中按可见区域绘制，不重新设置图片网址，不创建识别或阅读缓存。退出恢复原页面的滚动位置和滚动样式；音视频进入时暂停，退出后不会擅自恢复播放。
+The article is filtered through tag and attribute allowlists, and links are limited to HTTP/HTTPS. Images come only from images the page has already loaded, drawn into an in-memory canvas for the visible area; URLs are not re-requested and no recognition or reading cache is created. Exiting restores the original scroll position and scroll style; audio and video pause on entry and are not resumed without your action.
 
-排版偏好全局保存，不按网站保存。私密标签使用同一套本地排版，保持其原有容器。需要翻译时先翻译整页，再进入阅读模式。
+Layout preferences are saved globally, not per site. Private tabs use the same local layout while keeping their own container. To translate a page, translate it first and then enter reading mode.
 
-## 开发验证
+## Development verification
 
-新增资源位于六种语言的 `appearance.xml`。共享风格参数位于 `ui/theme/VeilStyle.kt`；`D` 仍只提供共用尺寸，页面通过 `S`、`T`、`C` 读取当前风格。
+New resources belong in `appearance.xml` in all six languages. Shared style parameters live in `ui/theme/VeilStyle.kt`; `D` still provides only common dimensions, and pages read the current style through `S`, `T`, and `C`.
 
-JVM 验证经典参数、墨水屏优先级和设备提示策略。模拟器的 `AppearanceAndReaderTest` 验证正文过滤、零新增请求、原位置恢复、翻页距离、玻璃底栏，以及 12 种外观组合不替换普通与私密标签会话。
+JVM tests check Classic parameters, E-ink precedence, and the device prompt policy. The emulator's `AppearanceAndReaderTest` checks article filtering, zero new requests, restoring the original position, page-turn distance, the Glass bottom bar, and that 12 appearance combinations do not replace normal or private tab sessions.
 
-### 1.1.0 验证记录（2026-11-29）
+### 1.1.0 verification record (2026-11-29)
 
-- 经典主页在深浅色下与改造前截图逐像素一致。
-- 38 项 JVM 测试、14 项外观／阅读／语言界面测试通过；六语言切换、偏好保存与普通／私密标签会话保留通过。
-- 俄语、1.6 倍系统字号、横屏下检查经典／玻璃与墨水屏组合；切换风格保留方向，可滚动选择项展开后仍满足 48dp 触控尺寸。
-- 阅读覆盖中文短段落、旧式表格与字体标签、严格 CSP、慢加载脚本及前进后退；进入和退出不增加图片请求、不执行复制内容中的代码。
-- 真实网页检查通过 IT之家手机版文章和 Nikita Prokopov 的个人博客。维基百科采用 Mozilla Readability 官方 `wikipedia` 测试样本在本机回放；Paul Graham 的旧式博客源页面也通过本机回放。此环境的维基百科直连未完成 TLS 连接，旧式博客的外部阻塞脚本未完成加载，二者不记为真实网络通过。
-- 在模拟器的灰度显示和关闭系统动画条件下核验墨水屏翻页；真实墨水屏残影与硬件刷新仍需实机确认。
+- The Classic home screen is pixel-identical to pre-change screenshots in both light and dark themes.
+- 38 JVM tests and 14 appearance/reading/language UI tests passed; switching six languages, saving preferences, and retaining normal and private tab sessions all passed.
+- Russian, 1.6× system font size, and landscape were checked across Classic/Glass and E-ink combinations. Switching styles preserves orientation, and scrollable selectors still meet the 48dp touch target when expanded.
+- Reading covered short Chinese paragraphs, legacy tables and font tags, strict CSP, slow-loading scripts, and forward/back navigation; entering and exiting added no image requests and executed no code from copied content.
+- Real-page checks passed for an ITHome mobile article and Nikita Prokopov's personal blog. Wikipedia used Mozilla Readability's official `wikipedia` test sample replayed locally; a legacy Paul Graham blog source page was also replayed locally. A direct Wikipedia connection in this environment did not finish the TLS handshake and the legacy blog's external blocking script did not finish loading, so neither is counted as a live-network pass.
+- E-ink page turning was checked with the emulator in grayscale and with system animations off. Ghosting and hardware refresh on a real e-ink panel still need device confirmation.
 
 ```bash
 python tools/check_locales.py
@@ -87,12 +87,12 @@ python tools/check_locales.py
 .\gradlew.bat :app:testDebugUnitTest :app:lintRelease :app:assembleDebug :app:assembleDebugAndroidTest
 ```
 
-安装到专用模拟器后运行：
+After installing on a dedicated emulator, run:
 
 ```bash
 adb -s emulator-5554 shell am instrument -w -e class app.veil.browser.AppearanceAndReaderTest app.veil.test/app.veil.VeilTestRunner
 ```
 
-传入 `capture_appearance=true` 可保存模拟器截图；`probe_builtin_reader=true` 可重测内置阅读页。真实网络检查通过 `reader_live_urls` 显式传入逗号分隔的网址，默认测试使用本机素材，不依赖外部站点。
+Pass `capture_appearance=true` to save emulator screenshots and `probe_builtin_reader=true` to retest the built-in reader page. Live-network checks take a comma-separated list through `reader_live_urls`; the default tests use local assets and depend on no external site.
 
-Readability 原始文件来自当前 GeckoView AAR 中 `assets/omni.ja` 的 `moz-src/toolkit/components/reader/readability/Readability.js`；可读性检测取自同一归档 `modules/Readerable.sys.mjs` 内的上游 `Readability-readerable.js` 部分。两者保留上游版权头，Apache-2.0 许可证随辅助扩展一起提供。升级内核时应同步核对这些文件和阅读测试。
+The Readability source comes from `moz-src/toolkit/components/reader/readability/Readability.js` inside `assets/omni.ja` of the current GeckoView AAR; the readability detection comes from the upstream `Readability-readerable.js` section of `modules/Readerable.sys.mjs` in the same archive. Both keep their upstream copyright headers, and the Apache-2.0 license ships with the helper extension. Re-check these files and the reading tests when upgrading the engine.

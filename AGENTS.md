@@ -1,8 +1,8 @@
-# 界面与多语言
+# Interface and localization
 
-- 新增或修改用户可见文案、提示、通知、无障碍标签时，同步更新 `app/src/main/res` 中的六份语言资源：`values`（英文）、`values-b+zh+Hans`、`values-b+zh+Hant`、`values-ja`、`values-ru`、`values-ko`。
-- 使用有语义的资源编号和 `tr(R.string.…, args)`；带变量的句子使用完整的资源和带位置的占位符。计数需要语法变化时使用 `plurals`。
-- 枚举和预设的显示名称按当前语言读取。缓存显示名称时将语言纳入缓存键；用户输入、网址、文件名、浏览器标识字符串和协议编号保持原值。
-- 沿用现有视觉样式，检查长文案、大字体、深浅色和横屏；菜单与编辑页共用尺寸，控件保留 48dp 触控区域。
-- 提交工作前运行 `python tools/check_locales.py` 和相关 Gradle 检查，验证六种语言切换、保存与标签页会话保留。
-- 界面自动化在模拟器进行；真机仅执行覆盖安装和只读核验。
+- When you add or change user-visible text, hints, notifications, or accessibility labels, update all six language catalogs under `app/src/main/res`: `values` (English), `values-b+zh+Hans`, `values-b+zh+Hant`, `values-ja`, `values-ru`, and `values-ko`.
+- Use semantic resource names and `tr(R.string.…, args)`; sentences with variables need a complete resource with positional placeholders. Use `plurals` where counts need grammatical variations.
+- Read enum and preset display names in the current language. When caching display names, include the language in the cache key; leave user input, URLs, file names, browser identity strings, and protocol numbers unchanged.
+- Follow the existing visual style and check long text, large fonts, light and dark themes, and landscape. Menus and edit pages share dimensions, and controls keep 48dp touch targets.
+- Run `python tools/check_locales.py` and the relevant Gradle checks before committing; verify switching among all six languages, saved preferences, and retained tab sessions.
+- Run UI automation on an emulator. Use a real device only for upgrade installs and read-only checks.

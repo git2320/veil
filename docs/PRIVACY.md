@@ -1,87 +1,87 @@
-# 隐私与数据
+# Privacy and data
 
-[← 返回首页](../README.md)
+[← Back to README](../README.md)
 
-Veil 减少应用主动收集的数据，并提供会话隔离和本地加密。访问网站仍会暴露 IP、请求内容和网站可获取的设备特征；这些设计不等于匿名网络。
+Veil reduces the data the app collects on its own and offers session isolation and local encryption. Visiting websites still exposes your IP address, request contents, and the device characteristics a site can read; these designs do not make Veil an anonymity network.
 
-## 浏览与清除
+## Browsing and clearing
 
-| 数据 | 处理方式 |
+| Data | How it is handled |
 | --- | --- |
-| 浏览历史、旧标签 | 不实现历史记录存储，不恢复上次的标签会话。 |
-| 普通收藏 | 由用户主动添加，保存在本机。 |
-| Cookie | 默认保存以维持登录；关闭「保存 Cookie」后使用隐私会话。私密空间使用独立容器。 |
-| 缓存、HTTP 登录凭据、网站权限 | 每次启动清除；磁盘网页缓存已关闭。 |
-| 网站 localStorage | 一键清除不清除全部网站的 localStorage，以免同时清掉 uBlock Origin 的存储。不要将一键清除理解为抹除全部网站存储。 |
-| 浏览器标识网站规则 | 仅主动选择「记住此网站」才保存，一键清除会删除；私密空间不读写此列表。 |
-| 菜单、语言、外观与图标 | 属于应用设置，一键清除不重置。 |
-| 系统云备份 | 关闭应用备份，并通过数据提取规则排除应用目录。 |
+| Browsing history, old tabs | No history storage is implemented, and the previous tab session is not restored. |
+| Normal bookmarks | Added by you and stored on the device. |
+| Cookies | Saved by default to keep you signed in; with **Save cookies** off, private sessions are used. Private space uses a separate container. |
+| Cache, HTTP login credentials, site permissions | Cleared on every launch; the disk web cache is disabled. |
+| Site localStorage | One-tap clear does not erase every site's localStorage, so uBlock Origin's storage is kept. Do not treat one-tap clear as wiping all site storage. |
+| Browser identity site rules | Saved only when you explicitly choose **Remember this site**; removed by one-tap clear. Private space does not read or write this list. |
+| Menu, language, appearance, and icon | App settings; one-tap clear does not reset them. |
+| System cloud backup | App backup is disabled and the app directory is excluded through data extraction rules. |
 
-开启「清除搜索引擎 Cookie」后，每次启动与退出清理搜索引擎 Cookie 和网站存储。Yandex 的 `my`、`yp`、`yandex_gid` 作为搜索设置保留；关闭「保存 Cookie」和执行一键清除时也有这一例外。隐私会话里的这些搜索设置会回写到本机，私密空间不共享它们。
+With **Clear search engine cookies** enabled, search engine cookies and site storage are cleared on launch and exit. Yandex `my`, `yp`, and `yandex_gid` are kept as search settings; the same exception applies when **Save cookies** is off and during one-tap clear. Search settings from a private session are written back to local storage, and private space does not share them.
 
-「自动清除」可在离开应用后关闭标签、清除未完成的下载，保留已完成文件。「一键清除」还会销毁下载密钥和下载文件；已经导出到系统目录的文件需要自行删除。
+**Auto-clear** closes tabs and discards unfinished downloads when you leave the app, keeping completed files. **One-tap clear** also destroys download keys and downloaded files; files already exported to system folders must be deleted by you.
 
-## 哪些操作会联网
+## What connects to the network
 
-| 场景 | 连接对象与内容 |
+| Scenario | What it contacts and sends |
 | --- | --- |
-| 打开网页、搜索、播放或下载资源 | 用户访问的网站、搜索引擎及页面依赖的第三方服务。 |
-| 广告过滤规则更新 | uBlock Origin 的规则来源。 |
-| 证书与安全数据 | Mozilla 的 CRLite 证书吊销列表；开启安全浏览时还会使用相应安全名单更新服务。 |
-| 加密 DNS | 开启后连接所选 DoH 服务商；使用优先加密模式，失败可能回退到系统 DNS。 |
-| 网页翻译 | 主动使用时获取 Mozilla 语言清单、所需语言包；翻译计算在设备上进行。 |
-| 检查、测速与下载应用更新 | 默认在前台每天自动检查版本，可在更新页关闭；也支持手动检查。访问 GitHub Releases，必要时连接所选镜像获取版本清单。下载自动模式会测速读取安装包开头最多 64 KiB；手动模式只使用所选下载路线。不使用网页 Cookie 或 GitHub 登录凭据。 |
+| Opening pages, searching, playing or downloading media | The sites you visit, search engines, and third-party services the page depends on. |
+| Filter rule updates | uBlock Origin's rule sources. |
+| Certificate and safety data | Mozilla's CRLite revocation list; with Safe Browsing enabled, the corresponding safety list update service. |
+| Encrypted DNS | The selected DoH provider when enabled; opportunistic mode may fall back to system DNS. |
+| Web translation | On active use, Mozilla's language list and the needed language packs; translation itself runs on the device. |
+| Checking, speed-testing, and downloading app updates | A version check runs at most once a day in the foreground by default and can be turned off on the update page; manual checks are also available. Contacts GitHub Releases and, when needed, the selected mirror for the manifest. Automatic mode speed-tests by reading up to 64 KiB from the start of the installer; manual mode uses only the chosen route. No web cookies or GitHub login credentials are used. |
 
-Gecko 遥测、健康报告上传、推送、联网探测、网页预取和 OCSP 请求已关闭。调试版可通过 `VeilEngine` 的 logcat 查看相关设置是否被内核接受。内核或上游服务变化后，仍需重新核验。
+Gecko telemetry, health report uploads, push, network probing, web prefetching, and OCSP requests are disabled. Debug builds can check through `VeilEngine` in logcat that the engine accepted these settings. Re-verify after changes to the engine or upstream services.
 
-## 扫码与相册
+## Scanning and gallery
 
-- CameraX 取景、zxing-cpp 本机识别，不调用识别服务，不下载识别模型，不保存扫码历史。
-- 首次使用相机时才申请权限；拒绝后仍可选择图片。无相机设备也能安装。
-- 使用系统照片选择器；旧系统回退到系统文档选择器。只读取选中的图片，不申请存储权限。
-- 相册图片只在内存解码，不复制进应用目录，也不留识别缓存。先缩图识别，再按需尝试高清图、局部裁切、旋转、反色与去噪；受像素和内存上限约束。
-- 网页图片通过所在文档的 Gecko 会话读取，沿用其 Cookie 与容器；包含 iframe，读取使用 `no-store`，图片上限 24 MiB。
-- 扫出的链接先展示结果。HTTP/HTTPS 可新标签打开；国际化域名显示 punycode 并提醒。`intent:`、`javascript:`、`data:`、`file:` 仅作为文本复制。
-- 相机暂停时解绑。扫码与结果页的截屏权限跟随应用设置；结果始终沿用发起时的普通或私密容器。
+- CameraX for the preview and zxing-cpp for on-device recognition; no recognition service, no model downloads, and no scan history stored.
+- Camera permission is requested on first use only; you can still pick an image if denied. Devices without a camera can install the app.
+- Uses the system photo picker, falling back to the system document picker on older versions. Only the selected image is read, and no storage permission is requested.
+- Gallery images are decoded in memory, never copied into the app directory, and leave no recognition cache. It first tries a downscaled image, then as needed the full-resolution image, local crops, rotation, inversion, and denoising, within pixel and memory limits.
+- Web images are read through the Gecko session of the document that contains them, using its cookies and container, including iframes; the read uses `no-store` and a 24 MiB image limit.
+- Scanned links are shown first. HTTP/HTTPS links can open in a new tab; internationalized domains are shown as punycode with a warning. `intent:`, `javascript:`, `data:`, and `file:` links are copied as text only.
+- The camera is unbound when paused. Screenshot permission on the scanner and result page follows the app setting; results always use the normal or private container they started in.
 
-## 嗅探、下载与导出
+## Sniffing, downloads, and export
 
-嗅探按当前标签收集资源，沿用该会话的请求信息。深度分为基础、标准、深入；关闭「默认开启嗅探」后，只有主动点击菜单嗅探才开启当前页。深入模式还会从页面已解码的明文中提取播放列表，不发额外探测请求。
+Sniffing collects resources from the current tab using that session's request information. Depth levels are Basic, Standard, and Deep; with **Sniff by default** off, sniffing for the current page starts only when you tap the menu action. Deep mode also extracts playlists from decoded plaintext already on the page and sends no extra probe requests.
 
-下载进入应用加密存储，普通下载与私密下载分开。文件按 64 KiB 分块认证加密，文件密钥与索引通过 Android Keystore 保护；私密下载索引保存在私密空间内。后台下载通知不显示文件名和来源。
+Downloads go into the app's encrypted storage, with normal and private downloads kept separate. Files are encrypted in authenticated 64 KiB chunks, and file keys and indexes are protected by Android Keystore; the private download index lives inside private space. Background download notifications do not show file names or sources.
 
-普通与私密下载均先加密保存，用户导出时使用预设目录，也可设置每次询问导出位置。**导出后的文件为普通明文文件**，不再受应用加密保护；自动清除或一键清除不会收回已导出的副本。
+Both normal and private downloads are stored encrypted first. Export uses a preset directory, or you can ask for a location every time. **Exported files are plain files** and are no longer protected by the app's encryption; automatic or one-tap clear will not reclaim copies you already exported.
 
-媒体预览和转封装不在磁盘留下明文临时文件。图片、音视频和支持的 PDF 预览始终禁止截屏。MSE 录制只保存实际加载的部分，进入后台停止；DRM 内容拒绝录制。
+Media preview and remuxing leave no plaintext temp files on disk. Image, audio, video, and supported PDF previews always block screenshots. MSE recording saves only the part actually loaded and stops in the background; DRM content cannot be recorded.
 
-## 私密空间
+## Private space
 
-1. 在「设置 → 关于」连续点击版本七次，设置暗号；首次设置时留空当前暗号。
-2. 在地址栏输入暗号并前往，进入私密空间。暗号先在本机校验，通过后不会作为搜索发送。
-3. 私密标签使用独立 Cookie 容器；离开 Veil 时锁定空间、关闭这些标签并清理其会话数据。
+1. Tap the version seven times in a row under **Settings → About** to set a secret code; leave the current code empty when setting it for the first time.
+2. Enter the code in the address bar and go to enter private space. The code is checked locally first and is not sent as a search once it passes.
+3. Private tabs use a separate cookie container. Leaving Veil locks the space, closes those tabs, and clears their session data.
 
-数据使用 AES-256-GCM 加密。数据密钥经暗号派生密钥与 Android Keystore 密钥两层包裹；暗号派生使用 Argon2id（64 MiB、2 轮）。密钥保护能力取决于设备和 Android Keystore 实现，并非所有设备都保证硬件级保护。
+Data is encrypted with AES-256-GCM. The data key is wrapped by a key derived from your code and an Android Keystore key; the code derivation uses Argon2id (64 MiB, 2 iterations). Key protection depends on the device and its Android Keystore implementation, and hardware-level protection is not guaranteed everywhere.
 
-**暗号输错时，输入可能作为普通搜索词发送给搜索引擎。** 请使用不会与日常网址或搜索混淆的暗号。暗号和密钥没有云端恢复服务；卸载或密钥丢失可能导致加密文件无法恢复。
+**If the code is wrong, what you typed may be sent to a search engine as an ordinary search term.** Choose a code that cannot be confused with an everyday URL or search. There is no cloud recovery for the code or keys; uninstalling or losing a key can make encrypted files unrecoverable.
 
-## 系统权限与界面保护
+## System permissions and interface protection
 
-- 网页权限逐次询问，不记住授权；通知、持久存储等未支持的网页权限拒绝。
-- 应用输入框设置不参与个性化学习的输入法标志；网页输入框由 Gecko 在隐私模式下设置。第三方输入法可能不遵守此标志。
-- Android 13 以上关闭最近任务截图，系统隐私占位卡片的背景色跟随当前主题，应用内后台遮罩沿用当前界面风格；「禁止截屏」控制普通界面与扫码界面，资源预览始终受保护。
-- Android 13 以上复制内容标记为敏感，系统剪贴板预览不展示内容。
-- 自定义图标仅保存裁切缩放后的 512×512 图片，不保留原图；创建桌面快捷方式需用户确认。
+- Website permissions are asked for each time and never remembered; unsupported web permissions such as notifications and persistent storage are denied.
+- App input fields are flagged so the keyboard does not learn from them; web input fields are flagged by Gecko in private mode. Third-party keyboards may not honor the flag.
+- On Android 13 and newer, recent-task screenshots are disabled, the system privacy placeholder follows the current theme, and the in-app background cover follows the current interface style. **Block screenshots** controls normal UI and the scanner; resource previews are always protected.
+- On Android 13 and newer, copied content is marked sensitive so the system clipboard preview does not show it.
+- A custom icon stores only the cropped and scaled 512×512 image, not the original; creating a home-screen shortcut requires your confirmation.
 
-## 阅读模式与外观
+## Reading mode and appearance
 
-正文提取与过滤在当前网页进程本地完成，正文不传给原生界面或外部服务，不保存阅读缓存。图片从原页面已经加载的内容绘制为内存画布，不重新请求地址。关闭阅读层后恢复原页面；原网站自己的后台脚本与网络行为仍由网站决定。
+Article extraction and filtering run locally in the current web process; the article text is not passed to native UI or external services, and no reading cache is saved. Images are drawn from content the original page has already loaded into an in-memory canvas, with no new requests. Closing the reading layer restores the original page; the site's own background scripts and network activity remain the site's behavior.
 
-仅保存全局排版与外观偏好，不保存网站阅读规则或阅读记录。墨水屏设备提示仅检查本机厂商和型号；玻璃材质的背景图层在 GPU 内处理，不保存截图文件。
+Only global layout and appearance preferences are saved, not per-site reading rules or reading history. The e-ink device prompt only checks local manufacturer and model information; the glass material's background layer is processed on the GPU and no screenshot file is saved.
 
-网页黑白高对比通过本机 GPU 做灰度和对比度处理；整页黑白双色在最终绘制阶段处理网页、图片与应用界面。两者不修改网页内容、不读取像素到 CPU，也不生成图片缓存。原生资源预览的防截屏保护仍然生效。
+Web high contrast applies grayscale and contrast on the local GPU; full-page two-color rendering processes the page, images, and app UI at the final drawing stage. Neither modifies page content, reads pixels into the CPU, or generates an image cache. Screenshot protection on native resource previews remains in effect.
 
-## 应用更新
+## App updates
 
-「设置 → 关于 → 检查更新」提供默认开启的自动检查开关。开启时在前台每 24 小时最多检查一次版本，切到后台取消未完成的自动检查；关闭后仅主动操作联网。自动检查不测速、不下载，发现新版才显示提示。下载自动路线可测速并连接配置的社区或自定义镜像，直连失败时也可从镜像读取发布清单。更新请求独立于网页会话，不发送网页 Cookie 或 GitHub 登录凭据。详见[更新与镜像](UPDATES.md)。
+**Settings → About → Check for updates** offers an automatic check switch that is on by default. When on, it checks for a version at most once every 24 hours in the foreground and cancels an unfinished automatic check when the app goes to the background; when off, only your explicit actions use the network. Automatic checks neither speed-test nor download, and only show a prompt when a new version is found. The automatic route can speed-test and connect to configured community or custom mirrors, and can read the release manifest from a mirror if the direct connection fails. Update requests are separate from web sessions and carry no web cookies or GitHub login credentials. See [Updates and mirrors](UPDATES.md).
 
-APK 暂存在缓存的 `updates` 目录。安装前校验文件大小、SHA-256、包名、版本、最低系统版本和当前安装签名；拒绝损坏文件、不同签名与降级包，最终由系统安装界面确认安装。
+APKs are staged in the cached `updates` directory. Before installation, the app checks file size, SHA-256, package name, version, minimum system version, and the current app's signature. Damaged files, different signatures, and downgrades are rejected, and the system installer has the final say.
