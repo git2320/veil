@@ -3,10 +3,25 @@ name: Build
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish signed APK to GitHub Releases'
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Release tag (defaults to v<versionName>)'
+        type: string
+        default: ''
+      draft:
+        description: 'Create as draft release'
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -42,3 +57,61 @@ jobs:
           name: veil-arm64-v8a
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+
+      - name: Publish to GitHub Releases
+        if: (github.event_name == 'workflow_dispatch' && inputs.publish_release) || startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+          INPUT_DRAFT: ${{ inputs.draft }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, shutil, subprocess, tempfile
+
+          config = pathlib.Path('app/build.gradle.kts').read_text(encoding='utf-8')
+          version = re.search(r'versionName = "([0-9.]+)"', config)[1]
+          code = int(re.search(r'versionCode = (\d+)', config)[1])
+          repo = os.environ['GITHUB_REPOSITORY']
+          ref = os.environ.get('GITHUB_REF', '')
+          if ref.startswith('refs/tags/'):
+              tag = os.environ['GITHUB_REF_NAME']
+          elif os.environ.get('INPUT_TAG', '').strip():
+              tag = os.environ['INPUT_TAG'].strip()
+          else:
+              tag = f'v{version}'
+
+          src_apk = pathlib.Path('app/build/outputs/apk/release/app-release.apk')
+          with tempfile.TemporaryDirectory(prefix='veil-rel-') as tmp:
+              out = pathlib.Path(tmp)
+              apk = out / 'veil-arm64-v8a.apk'
+              shutil.copy2(src_apk, apk)
+              digest = hashlib.sha256(apk.read_bytes()).hexdigest()
+              manifest = {
+                  'schema': 1,
+                  'packageName': 'app.veil',
+                  'versionCode': code,
+                  'versionName': version,
+                  'minSdk': 26,
+                  'url': f'https://github.com/{repo}/releases/download/{tag}/{apk.name}',
+                  'size': apk.stat().st_size,
+                  'sha256': digest,
+              }
+              (out / 'update.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+              (out / 'SHA256SUMS').write_text(f'{digest}  {apk.name}\n', encoding='utf-8')
+
+              exists = subprocess.run(['gh', 'release', 'view', tag, '--repo', repo], capture_output=True).returncode == 0
+              assets = [str(apk), str(out / 'update.json'), str(out / 'SHA256SUMS')]
+              if exists:
+                  subprocess.run(['gh', 'release', 'upload', tag, *assets, '--repo', repo, '--clobber'], check=True)
+              else:
+                  cmd = [
+                      'gh', 'release', 'create', tag, *assets,
+                      '--repo', repo,
+                      '--target', os.environ['GITHUB_SHA'],
+                      '--title', f'Veil {version}',
+                      '--generate-notes',
+                  ]
+                  if os.environ.get('INPUT_DRAFT') == 'true':
+                      cmd.append('--draft')
+                  subprocess.run(cmd, check=True)
+          PY
