@@ -10,13 +10,19 @@ import androidx.compose.runtime.*
 import androidx.core.content.FileProvider
 import app.veil.BuildConfig
 import app.veil.R
+import app.veil.core.Prefs
 import kotlinx.coroutines.*
 import java.io.File
 
 enum class UpdateStage { IDLE, CHECKING, CURRENT, AVAILABLE, DOWNLOADING, READY, FAILED }
 
 class AppUpdater internal constructor(private val context: Context, private val scope: CoroutineScope, private val source: UpdateSource) {
-    constructor(context: Context, scope: CoroutineScope) : this(context,scope,GitHubUpdateSource())
+    constructor(context: Context,scope: CoroutineScope,prefs: Prefs = Prefs(context)) : this(context,scope,GitHubUpdateSource(prefs))
+    val mirrors: UpdateMirrors? get() = (source as? GitHubUpdateSource)?.mirrors
+    var testingMirrors by mutableStateOf(false); private set
+    var mirrorError by mutableStateOf<Int?>(null); private set
+    private var mirrorJob: Job? = null
+    private var mirrorGeneration = 0L
     var stage by mutableStateOf(UpdateStage.IDLE)
         private set
     var release by mutableStateOf<UpdateRelease?>(null)
@@ -32,8 +38,23 @@ class AppUpdater internal constructor(private val context: Context, private val 
     private val apk = File(folder,"veil-update.apk")
     private var job: Job? = null
 
+    fun testMirrors() {
+        val manager = mirrors ?: return
+        if (testingMirrors || manager.testing || stage == UpdateStage.DOWNLOADING) return
+        testingMirrors = true; mirrorError = null
+        val generation = ++mirrorGeneration
+        mirrorJob = scope.launch {
+            try { manager.measure(manager.lastRelease ?: source.latest()) }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { mirrorError = R.string.update_mirror_test_failed }
+            finally { if (generation == mirrorGeneration) testingMirrors = false }
+        }
+    }
+    fun cancelMirrorTest() { mirrorGeneration++; mirrorJob?.cancel(); mirrorJob = null; testingMirrors = false; mirrorError = null }
+
     fun check() {
         if (stage == UpdateStage.CHECKING || stage == UpdateStage.DOWNLOADING || installing) return
+        cancelMirrorTest()
         error = null; stage = UpdateStage.CHECKING; release = null; received = 0
         job = scope.launch {
             try {
@@ -56,6 +77,7 @@ class AppUpdater internal constructor(private val context: Context, private val 
     fun download() {
         val candidate = release ?: return
         if (stage != UpdateStage.AVAILABLE && stage != UpdateStage.FAILED) return
+        cancelMirrorTest()
         error = null; received = 0; stage = UpdateStage.DOWNLOADING
         job = scope.launch {
             val partial = File(folder,"${java.util.UUID.randomUUID()}.part")

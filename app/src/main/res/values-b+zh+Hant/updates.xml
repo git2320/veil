@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_mirrors">"下載鏡像"</string>
+    <string name="update_mirror_auto">"自動選擇最快"</string>
+    <string name="update_mirror_direct">"直連 GitHub"</string>
+    <string name="update_mirror_community">"社群"</string>
+    <string name="update_mirror_custom">"自訂鏡像"</string>
+    <string name="update_mirror_test">"測速"</string>
+    <string name="update_mirror_testing">"正在測速…"</string>
+    <string name="update_mirror_unavailable">"無法使用"</string>
+    <string name="update_mirror_measurement">"%1$d ms · %2$s/s"</string>
+    <string name="update_mirror_test_failed">"測速失敗"</string>
+</resources>

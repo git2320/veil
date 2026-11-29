@@ -130,8 +130,8 @@ fun isDark(theme: Int): Boolean = when (theme) {
 }
 
 @Composable
-fun VeilTheme(dark: Boolean, style: Int = 0, eink: Boolean = false, tint: Float = 0.75f, content: @Composable () -> Unit) {
-    val appearance = resolveStyle(dark,style,eink,tint)
+fun VeilTheme(dark: Boolean, style: Int = 0, eink: Boolean = false, tint: Float = 0.75f, binary: Boolean = false, content: @Composable () -> Unit) {
+    val appearance = resolveStyle(dark,style,eink,tint,binary)
     val colors = appearance.colors
     val baseScheme: ColorScheme = if (dark) {
         darkColorScheme(
@@ -167,6 +167,6 @@ fun VeilTheme(dark: Boolean, style: Int = 0, eink: Boolean = false, tint: Float 
         labelLarge = type.bodyStrong, bodySmall = type.caption, labelMedium = type.caption,
     )
     CompositionLocalProvider(LocalColors provides colors,LocalVeilStyle provides appearance) {
-        MaterialTheme(colorScheme = scheme, typography = typography) { StyleEffects(appearance,content) }
+        MaterialTheme(colorScheme = scheme, typography = typography) { StyleEffects(appearance) { BinaryWindow(); content() } }
     }
 }

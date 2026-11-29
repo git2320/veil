@@ -11,6 +11,7 @@
     <string name="appearance_tinted">"진하게"</string>
     <string name="eink_mode">"전자잉크 모드"</string>
     <string name="eink_settings">"전자잉크 설정"</string>
+    <string name="eink_two_colors">"전체 페이지를 흑백 두 색으로 표시"</string>
     <string name="eink_contrast">"웹페이지 고대비"</string>
     <string name="eink_reduced_motion">"웹페이지 동작 줄이기"</string>
     <string name="eink_paging">"페이지 넘기기"</string>

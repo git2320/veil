@@ -52,7 +52,7 @@ import androidx.compose.ui.unit.dp
     val glass = S.current.material.glass
     val actualShape = if (glass) RoundedCornerShape(50) else shape
     val surface = if (glass) modifier.styleSurface(shape = actualShape,outline = false) else modifier
-    OutlinedButton(onClick,pressStyle(surface,source,actualShape,false),enabled,actualShape,colors,
+    OutlinedButton(onClick,pressStyle(surface,source,actualShape,false),enabled,actualShape,adaptedButtonColors(colors),
         border = if (glass) BorderStroke(1.dp,C.c.accent.copy(alpha = .2f)) else ButtonDefaults.outlinedButtonBorder(enabled),
         interactionSource = source,content = content)
 }
@@ -60,5 +60,5 @@ import androidx.compose.ui.unit.dp
     shape: Shape = RoundedCornerShape(100.dp),colors: ButtonColors = ButtonDefaults.textButtonColors(),
     content: @Composable RowScope.() -> Unit) {
     val source = remember { MutableInteractionSource() }
-    TextButton(onClick,pressStyle(modifier,source,shape,false),enabled,shape,colors,interactionSource = source,content = content)
+    TextButton(onClick,pressStyle(modifier,source,shape,false),enabled,shape,adaptedButtonColors(colors),interactionSource = source,content = content)
 }

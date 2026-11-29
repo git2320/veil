@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 enum class SettingsPage(@param:androidx.annotation.StringRes private val titleId: Int) {
     SEARCH(R.string.ui_search), APPEARANCE(R.string.ui_personalization), WEB(R.string.ui_web), ADBLOCK(R.string.ui_ad_blocking),
     PRIVACY(R.string.ui_privacy_and_security), DATA(R.string.ui_cookies_and_clearing), DOWNLOAD(R.string.ui_downloads), ABOUT(R.string.ui_about), TRANSLATION(R.string.ui_page_translation), SHORTCUTS(R.string.ui_quick_search), SNIFF(R.string.ui_sniffer), ICONS(R.string.ui_app_icon), UPDATE(R.string.update_title)
-    , EINK(R.string.eink_settings);
+    , EINK(R.string.eink_settings), UPDATE_MIRRORS(R.string.update_mirrors);
     val title: String get() = tr(titleId)
 }
 
@@ -43,7 +43,7 @@ fun SettingsScreen(app: AppState) {
     var titleHeight by remember(page,glass) { mutableIntStateOf(0) }
     val title = page?.title ?: tr(R.string.ui_settings)
     NativeStylePage {
-    Column(Modifier.fillMaxSize().background(if (glass) androidx.compose.ui.graphics.Color.Transparent else c.bg).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(if (glass) androidx.compose.ui.graphics.Color.Transparent else c.bg).statusBarsPadding().navigationBarsPadding().imePadding()) {
         TopBar(if (glass && (titleHeight == 0 || scroll.value < titleHeight)) "" else title, { app.backSettings() })
         key(page) {
             Column(Modifier.weight(1f).verticalScroll(scroll)) {
@@ -101,6 +101,7 @@ fun SettingsScreen(app: AppState) {
                     SettingsPage.TRANSLATION -> TranslationSettings(app)
                     SettingsPage.SHORTCUTS -> SearchShortcutSettings(app)
                     SettingsPage.UPDATE -> UpdateSettings(app)
+                    SettingsPage.UPDATE_MIRRORS -> UpdateMirrorSettings(app)
                     SettingsPage.ABOUT -> Group {
                         ValueRow(tr(R.string.ui_version),BuildConfig.VERSION_NAME,chevron = false) {
                             val now = System.currentTimeMillis(); taps = if (now-lastTap < 600) taps+1 else 1; lastTap = now

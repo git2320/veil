@@ -91,6 +91,7 @@ fun ResourcePreviewScreen(app: AppState, request: ResourcePreview) {
 internal fun PreviewFrame(app: AppState, name: String, overlay: Boolean = false, onClose: () -> Unit = { app.closePreview() }, content: @Composable () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(
         usePlatformDefaultWidth = false, decorFitsSystemWindows = false, securePolicy = SecureFlagPolicy.SecureOn)) {
+        StyleDialogWindow()
         val view = LocalView.current
         DisposableEffect(view, overlay) {
             (view.parent as? DialogWindowProvider)?.window?.let {

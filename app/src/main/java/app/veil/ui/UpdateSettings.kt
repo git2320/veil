@@ -16,6 +16,7 @@ import app.veil.R
 import app.veil.core.tr
 import app.veil.update.UpdateStage
 import app.veil.update.AppUpdater
+import app.veil.update.UpdateMirror
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.veil.ui.theme.*
@@ -23,6 +24,10 @@ import app.veil.ui.theme.*
 @Composable
 internal fun UpdateSettings(app: AppState) {
     UpdateSettings(app.updater)
+    Group { ValueRow(tr(R.string.update_mirrors),app.updater.mirrors?.let {
+        if (it.selectedId == UpdateMirror.AUTO) tr(R.string.update_mirror_auto)
+        else it.entries.firstOrNull { entry -> entry.id == it.selectedId }?.let(::mirrorLabel).orEmpty()
+    }.orEmpty()) { app.settingsPage = SettingsPage.UPDATE_MIRRORS } }
 }
 
 @Composable
@@ -47,6 +52,10 @@ internal fun UpdateSettings(model: AppUpdater) {
         }
         model.error?.let { ListRow(tr(it),titleColor = c.danger) }
         if (model.stage == UpdateStage.DOWNLOADING) Column(Modifier.fillMaxWidth().padding(D.s4)) {
+            model.mirrors?.let { mirrors ->
+                val label = if (mirrors.testing) tr(R.string.update_mirror_testing) else mirrors.activeMirror?.let(::mirrorLabel)
+                if (label != null) Text(label,style = T.caption,color = c.textDim,modifier = Modifier.padding(bottom = D.s2))
+            }
             Text(tr(R.string.update_progress,(model.progress*100).toInt(),fileSize(model.received),fileSize(model.release?.size ?: 0)),
                 style = T.caption,color = c.textDim)
             Spacer(Modifier.height(D.s2))

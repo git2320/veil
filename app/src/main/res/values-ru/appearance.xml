@@ -11,6 +11,7 @@
     <string name="appearance_tinted">"Тонированный"</string>
     <string name="eink_mode">"Режим E-Ink"</string>
     <string name="eink_settings">"Настройки E-Ink"</string>
+    <string name="eink_two_colors">"Вся страница в двух цветах"</string>
     <string name="eink_contrast">"Контрастные веб-страницы"</string>
     <string name="eink_reduced_motion">"Уменьшить движение на страницах"</string>
     <string name="eink_paging">"Перелистывание"</string>

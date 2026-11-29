@@ -34,6 +34,7 @@ import app.veil.core.Engine
 import app.veil.core.AppLanguage
 import app.veil.ui.BrowserScreen
 import app.veil.ui.theme.VeilTheme
+import app.veil.ui.theme.BinaryDisplay
 import app.veil.ui.theme.isDark
 import app.veil.vault.VaultCrypto
 import app.veil.download.DownloadTask
@@ -142,7 +143,7 @@ class BrowserActivity : ComponentActivity(), Host {
         val composition = window.decorView.createLifecycleAwareWindowRecomposer(motionScale,lifecycle)
         setContent(parent = composition) {
             val dark = isDark(app.prefs.theme)
-            VeilTheme(dark,app.prefs.interfaceStyle,app.prefs.eink,app.prefs.glassTint/100f) {
+            VeilTheme(dark,app.prefs.interfaceStyle,app.prefs.eink,app.prefs.glassTint/100f,app.prefs.einkBinary && BinaryDisplay.supported) {
                 LaunchedEffect(dark,app.prefs.eink,app.prefs.einkContrast,app.prefs.einkReducedMotion,AppLanguage.tag) { app.applyAppearance() }
                 LaunchedEffect(dark, app.scan != null, app.previewing) {
                     val style = if (dark || app.scan != null || app.previewing) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)

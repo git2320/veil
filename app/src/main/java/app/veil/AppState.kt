@@ -38,7 +38,7 @@ class AppState(context: Context) {
     val translations = app.veil.browser.PageTranslations(prefs)
     val downloads = DownloadManager(context, prefs, vault)
     val scope: CoroutineScope = MainScope()
-    val updater = app.veil.update.AppUpdater(context,scope)
+    val updater = app.veil.update.AppUpdater(context,scope,prefs)
     val einkDevice = app.veil.core.EinkDevices.matches(android.os.Build.MANUFACTURER,android.os.Build.BRAND,android.os.Build.MODEL)
     var readerSettingsOpen by mutableStateOf(false)
     var einkFlash by androidx.compose.runtime.mutableIntStateOf(0)
@@ -79,6 +79,7 @@ class AppState(context: Context) {
     var settingsOpen by mutableStateOf(false)
     var settingsPage by mutableStateOf<app.veil.ui.SettingsPage?>(null)
     fun backSettings() {
+        if (settingsPage == app.veil.ui.SettingsPage.UPDATE_MIRRORS) { updater.cancelMirrorTest(); settingsPage = app.veil.ui.SettingsPage.UPDATE; return }
         if (settingsPage == app.veil.ui.SettingsPage.UPDATE) { settingsPage = app.veil.ui.SettingsPage.ABOUT; return }
         if (settingsPage == app.veil.ui.SettingsPage.TRANSLATION) settingsPage = app.veil.ui.SettingsPage.WEB
         else if (settingsPage == app.veil.ui.SettingsPage.SHORTCUTS) settingsPage = app.veil.ui.SettingsPage.SEARCH

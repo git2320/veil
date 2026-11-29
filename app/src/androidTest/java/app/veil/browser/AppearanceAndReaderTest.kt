@@ -3,9 +3,13 @@ package app.veil.browser
 import android.content.Intent
 import android.graphics.Bitmap
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.activity.compose.setContent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.veil.*
+import app.veil.R
+import app.veil.ui.HomePage
+import app.veil.ui.theme.VeilTheme
 import app.veil.core.*
 import app.veil.download.FixtureServer
 import app.veil.ui.SettingsPage
@@ -101,6 +105,24 @@ class AppearanceAndReaderTest {
             return null
         }
         return visit(instrument.uiAutomation.rootInActiveWindow)
+    }
+
+    @Test fun homeSearchRemainsVisibleAndOpensEditorInAllStyles() = runBlocking<Unit> {
+        withContext(Dispatchers.Main) { activity.setContent {
+            VeilTheme(app.prefs.theme == 2,app.prefs.interfaceStyle,app.prefs.eink) {
+                HomePage(app)
+            }
+        } }
+        for (variant in 0..1) for (ink in listOf(false,true)) for (dark in listOf(false,true)) {
+            withContext(Dispatchers.Main) { app.prefs.interfaceStyle = variant; app.prefs.eink = ink; app.prefs.theme = if (dark) 2 else 1; app.editing = false }
+            delay(700); instrument.waitForIdleSync()
+            screenshot("home-search-$ink-$dark")
+            var target = find(tr(R.string.ui_search_or_enter_address))
+            assertNotNull("The home search prompt must be visible in ink=$ink dark=$dark",target)
+            while (target != null && !target.isClickable) target = target.parent
+            assertTrue("The home search control must be actionable",target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true)
+            await { app.editing }
+        }
     }
 
     @Test fun readerRoundTripDoesNotReloadOrExecuteCopiedContent() = runBlocking<Unit> {

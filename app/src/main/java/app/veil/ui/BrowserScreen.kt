@@ -85,6 +85,7 @@ import app.veil.ui.theme.S
 import app.veil.ui.theme.D
 import app.veil.ui.theme.T
 import org.mozilla.geckoview.GeckoView
+import app.veil.browser.VeilGeckoView
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -223,19 +224,19 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
 private fun GeckoHost(app: AppState) {
     val bg = C.c.bg.toArgb()
     val b = app.browser
+    val binary = S.current.binary
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { ctx ->
-            GeckoView(ctx).apply {
+            VeilGeckoView(ctx).apply {
+                setTwoColors(binary)
                 // No Android autofill: it slows typing and hands form contents to the autofill app.
                 setAutofillEnabled(false)
                 coverUntilFirstPaint(bg)
                 b.attach(this)
             }
         },
-        // No update block: calling coverUntilFirstPaint again after a theme change would hide an
-        // already painted page behind a solid cover until the next page load.
-
+        update = { it.setTwoColors(binary) },
         onRelease = { b.detach(it) },
     )
 }

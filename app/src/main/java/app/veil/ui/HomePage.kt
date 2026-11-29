@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
@@ -182,13 +183,15 @@ fun HomePage(app: AppState) {
 @Composable
 private fun HomeSearchBox(app: AppState) {
     val c = C.c
+    val content: @Composable RowScope.() -> Unit = {
+        Icon(Icons.Rounded.Search,null,tint = c.textDim,modifier = Modifier.size(D.icon))
+        Spacer(Modifier.width(D.s3))
+        Text(tr(R.string.ui_search_or_enter_address),style = T.body,color = c.textDim,
+            maxLines = 1,overflow = TextOverflow.Ellipsis,modifier = Modifier.weight(1f))
+    }
     if (S.current.material.glass) {
         GlassSurface(Modifier.widthIn(max = 480.dp).fillMaxWidth().height(D.touch).clickable { app.editing = true },shape = RoundedCornerShape(100.dp)) {
-            Row(Modifier.align(Alignment.CenterStart).padding(horizontal = D.s4),verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Search,null,tint = c.textDim,modifier = Modifier.size(D.icon))
-                Spacer(Modifier.width(D.s3))
-                Text(tr(R.string.ui_search_or_enter_address),style = T.body,color = c.textDim)
-            }
+            Row(Modifier.align(Alignment.CenterStart).fillMaxWidth().padding(horizontal = D.s4),verticalAlignment = Alignment.CenterVertically,content = content)
         }
         return
     }
@@ -197,12 +200,10 @@ private fun HomeSearchBox(app: AppState) {
             .widthIn(max = 480.dp)
             .fillMaxWidth()
             .height(D.touch)
-            .clip(RoundedCornerShape(S.control))
-            .background(c.pill)
+            .styleSurface(c.pill,RoundedCornerShape(S.control),outline = S.current.eink)
             .clickable { app.editing = true }
             .padding(horizontal = D.s4),
         verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Spacer(Modifier.width(D.s3))
-    }
+        content = content,
+    )
 }

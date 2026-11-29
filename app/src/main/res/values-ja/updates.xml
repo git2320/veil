@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_mirrors">"ダウンロードミラー"</string>
+    <string name="update_mirror_auto">"最速の接続先を自動選択"</string>
+    <string name="update_mirror_direct">"GitHub に直接接続"</string>
+    <string name="update_mirror_community">"コミュニティ"</string>
+    <string name="update_mirror_custom">"カスタムミラー"</string>
+    <string name="update_mirror_test">"速度を測定"</string>
+    <string name="update_mirror_testing">"速度を測定中…"</string>
+    <string name="update_mirror_unavailable">"利用不可"</string>
+    <string name="update_mirror_measurement">"%1$d ms · %2$s/秒"</string>
+    <string name="update_mirror_test_failed">"速度を測定できませんでした"</string>
+</resources>

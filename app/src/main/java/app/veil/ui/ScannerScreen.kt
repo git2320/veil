@@ -99,6 +99,7 @@ import app.veil.ui.theme.D
 import app.veil.ui.theme.ScanStyle
 import app.veil.ui.theme.mediaSurface
 import app.veil.ui.theme.styleSurface
+import app.veil.ui.theme.StyleDialogWindow
 import app.veil.ui.theme.T
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -200,6 +201,7 @@ fun ScannerScreen(app: AppState, request: ScanRequest) {
             securePolicy = if (app.prefs.noScreenshots) SecureFlagPolicy.SecureOn else SecureFlagPolicy.SecureOff),
     ) {
         val dialogView = LocalView.current
+        StyleDialogWindow()
         SideEffect {
             hapticView[0] = dialogView
             (dialogView.parent as? DialogWindowProvider)?.window?.let { window ->

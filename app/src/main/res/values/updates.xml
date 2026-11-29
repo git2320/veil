@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_mirrors">"Download mirrors"</string>
+    <string name="update_mirror_auto">"Automatically choose fastest"</string>
+    <string name="update_mirror_direct">"Direct GitHub"</string>
+    <string name="update_mirror_community">"Community"</string>
+    <string name="update_mirror_custom">"Custom mirror"</string>
+    <string name="update_mirror_test">"Test speeds"</string>
+    <string name="update_mirror_testing">"Testing speeds…"</string>
+    <string name="update_mirror_unavailable">"Unavailable"</string>
+    <string name="update_mirror_measurement">"%1$d ms · %2$s/s"</string>
+    <string name="update_mirror_test_failed">"Could not test download sources"</string>
+</resources>

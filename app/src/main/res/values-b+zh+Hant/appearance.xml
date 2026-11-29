@@ -11,6 +11,7 @@
     <string name="appearance_tinted">"著色"</string>
     <string name="eink_mode">"電子紙模式"</string>
     <string name="eink_settings">"電子紙設定"</string>
+    <string name="eink_two_colors">"全頁黑白雙色"</string>
     <string name="eink_contrast">"網頁黑白高對比"</string>
     <string name="eink_reduced_motion">"減少網頁動態效果"</string>
     <string name="eink_paging">"翻頁方式"</string>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_mirrors">"Зеркала загрузки"</string>
+    <string name="update_mirror_auto">"Автовыбор самого быстрого"</string>
+    <string name="update_mirror_direct">"Напрямую с GitHub"</string>
+    <string name="update_mirror_community">"Сообщество"</string>
+    <string name="update_mirror_custom">"Своё зеркало"</string>
+    <string name="update_mirror_test">"Проверить скорость"</string>
+    <string name="update_mirror_testing">"Проверка скорости…"</string>
+    <string name="update_mirror_unavailable">"Недоступно"</string>
+    <string name="update_mirror_measurement">"%1$d мс · %2$s/с"</string>
+    <string name="update_mirror_test_failed">"Не удалось проверить скорость"</string>
+</resources>

@@ -329,6 +329,7 @@ internal fun MediaPreview(app: AppState, name: String, task: DownloadTask? = nul
                             modifier = Modifier.width(280.dp), containerColor = PlayerStyle.panel, shape = RoundedCornerShape(S.card),
                             tonalElevation = 0.dp, shadowElevation = 0.dp,
                             properties = PopupProperties(focusable = true,securePolicy = SecureFlagPolicy.SecureOn)) {
+                            BinaryWindow()
                             Row(Modifier.fillMaxWidth().padding(horizontal = D.s2),verticalAlignment = Alignment.CenterVertically) {
                                 PlayerAction(if (volume.level == 0) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
                                     if (volume.level == 0) tr(R.string.ui_unmute) else tr(R.string.ui_mute),true,enabled = volume.adjustable,onClick = { volume.toggleMute(); showVolume() })
@@ -364,6 +365,7 @@ internal fun MediaPreview(app: AppState, name: String, task: DownloadTask? = nul
                             DropdownMenu(expanded = speedMenu, onDismissRequest = { speedMenu = false; showControls() }, containerColor = PlayerStyle.panel,
                                 shape = RoundedCornerShape(S.card), tonalElevation = 0.dp, shadowElevation = 0.dp,
                                 properties = PopupProperties(focusable = true, securePolicy = SecureFlagPolicy.SecureOn)) {
+                                BinaryWindow()
                                 PreviewPlaybackRate.speeds.forEach { speed ->
                                     DropdownMenuItem(text = { Text(PreviewPlaybackRate.label(speed), style = T.caption, color = Color.White) },
                                         onClick = { rate.select(speed); speedMenu = false; showControls() },
@@ -405,6 +407,6 @@ private fun PlayerGestureFeedback(icon: ImageVector, label: String, percent: Int
 @Composable
 private fun PlayerAction(icon: ImageVector, label: String, compact: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     Box(Modifier.size(D.touch).clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, label, tint = Color.White.copy(alpha = if (enabled) 1f else 0.4f), modifier = Modifier.size(if (compact) PlayerStyle.icon else D.icon))
+        Icon(icon, label, tint = Color.White.copy(alpha = if (enabled || S.current.binary) 1f else 0.4f), modifier = Modifier.size(if (compact) PlayerStyle.icon else D.icon))
     }
 }

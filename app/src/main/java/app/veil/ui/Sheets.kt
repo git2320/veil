@@ -104,6 +104,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.SideEffect
 import org.mozilla.geckoview.GeckoView
+import app.veil.browser.VeilGeckoView
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,6 +119,7 @@ fun VeilSheet(
     if (S.current.eink) {
         val height = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
         Dialog(onDismissRequest = onDismiss,properties = DialogProperties(securePolicy = securePolicy,usePlatformDefaultWidth = false,decorFitsSystemWindows = false)) {
+            StyleDialogWindow()
             val window = (LocalView.current.parent as? DialogWindowProvider)?.window
             SideEffect { window?.setDimAmount(0f); window?.setWindowAnimations(0) }
             Box(Modifier.fillMaxSize()) {
@@ -284,7 +286,8 @@ fun UboPanel(app: AppState) {
         AndroidView(
             modifier = Modifier.fillMaxWidth().height(h),
             factory = { ctx ->
-                GeckoView(ctx).apply {
+                VeilGeckoView(ctx).apply {
+                    setTwoColors(app.prefs.eink && app.prefs.einkBinary)
                     setAutofillEnabled(false)
                     coverUntilFirstPaint(bg)
                     setSession(session)

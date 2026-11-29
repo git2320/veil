@@ -11,6 +11,7 @@
     <string name="appearance_tinted">"Tinted"</string>
     <string name="eink_mode">"E-ink mode"</string>
     <string name="eink_settings">"E-ink settings"</string>
+    <string name="eink_two_colors">"Full-page black and white"</string>
     <string name="eink_contrast">"High-contrast web pages"</string>
     <string name="eink_reduced_motion">"Reduce web motion"</string>
     <string name="eink_paging">"Page turning"</string>

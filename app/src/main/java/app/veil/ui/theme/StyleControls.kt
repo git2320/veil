@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
     enabled: Boolean = true,colors: SwitchColors = SwitchDefaults.colors()) {
     val style = S.current
     val control = modifier.size(52.dp,D.touch).then(if (onCheckedChange != null) Modifier.toggleable(checked,enabled,Role.Switch,onValueChange = onCheckedChange)
-        else Modifier.semantics { toggleableState = ToggleableState(checked); role = Role.Switch }).alpha(if (enabled) 1f else .5f)
+        else Modifier.semantics { toggleableState = ToggleableState(checked); role = Role.Switch }).alpha(if (enabled || style.binary) 1f else .5f)
     if (!style.material.glass && !style.eink) {
         Box(control,contentAlignment = Alignment.Center) { Switch(checked,null,enabled = enabled,colors = colors) }
         return
@@ -52,7 +52,7 @@ import androidx.compose.ui.unit.dp
     val style = S.current
     if (!style.material.glass && !style.eink) { Checkbox(checked,onCheckedChange,modifier,enabled,colors = colors); return }
     Box(modifier.size(D.touch).then(if (onCheckedChange != null) Modifier.toggleable(checked,enabled,Role.Checkbox,onValueChange = onCheckedChange)
-        else Modifier.semantics { toggleableState = ToggleableState(checked); role = Role.Checkbox }).alpha(if (enabled) 1f else .5f),contentAlignment = Alignment.Center) {
+        else Modifier.semantics { toggleableState = ToggleableState(checked); role = Role.Checkbox }).alpha(if (enabled || style.binary) 1f else .5f),contentAlignment = Alignment.Center) {
         Box(Modifier.size(24.dp).styleSurface(C.c.pill,CircleShape,outline = style.eink)
             .then(if (checked) Modifier.background(C.c.accent,CircleShape) else Modifier),contentAlignment = Alignment.Center) {
             if (checked) Icon(Icons.Rounded.Check,null,tint = C.c.onAccent,modifier = Modifier.size(18.dp))
@@ -65,7 +65,7 @@ import androidx.compose.ui.unit.dp
     val style = S.current
     if (!style.material.glass && !style.eink) { RadioButton(selected,onClick,modifier,enabled,colors = colors); return }
     Box(modifier.size(D.touch).then(if (onClick != null) Modifier.selectable(selected,enabled,Role.RadioButton,onClick = onClick)
-        else Modifier.semantics { this.selected = selected; role = Role.RadioButton }).alpha(if (enabled) 1f else .5f),contentAlignment = Alignment.Center) {
+        else Modifier.semantics { this.selected = selected; role = Role.RadioButton }).alpha(if (enabled || style.binary) 1f else .5f),contentAlignment = Alignment.Center) {
         Box(Modifier.size(24.dp).styleSurface(C.c.pill,CircleShape,outline = false)
             .border(if (style.eink) S.stroke else 1.dp,if (selected) C.c.accent else C.c.textDim,CircleShape),contentAlignment = Alignment.Center) {
             if (selected) Box(Modifier.size(12.dp).background(C.c.accent,CircleShape))

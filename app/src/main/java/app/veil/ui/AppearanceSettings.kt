@@ -78,6 +78,7 @@ import app.veil.ui.theme.*
 @Composable fun EinkSettings(app: AppState) {
     val p = app.prefs
     Group {
+        if (BinaryDisplay.supported) SwitchRow(tr(R.string.eink_two_colors),p.einkBinary) { p.einkBinary = it; app.applyAppearance() }
         SwitchRow(tr(R.string.eink_contrast),p.einkContrast) { p.einkContrast = it; app.applyAppearance() }
         SwitchRow(tr(R.string.eink_reduced_motion),p.einkReducedMotion) { p.einkReducedMotion = it; app.applyAppearance() }
     }

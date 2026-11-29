@@ -11,6 +11,7 @@
     <string name="appearance_tinted">"色付き"</string>
     <string name="eink_mode">"電子ペーパーモード"</string>
     <string name="eink_settings">"電子ペーパー設定"</string>
+    <string name="eink_two_colors">"ページ全体を白黒2色で表示"</string>
     <string name="eink_contrast">"ウェブページを高コントラストに"</string>
     <string name="eink_reduced_motion">"ウェブの動きを減らす"</string>
     <string name="eink_paging">"ページ送り"</string>

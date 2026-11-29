@@ -315,10 +315,12 @@ class PreviewPlayerTest {
         delay(1000)
         withContext(Dispatchers.Main) {
             fun texture(view: android.view.View): android.view.TextureView? {
+                if (view is org.mozilla.geckoview.GeckoView) return null
                 if (view is android.view.TextureView) return view
                 if (view is android.view.ViewGroup) for (index in 0 until view.childCount) texture(view.getChildAt(index))?.let { return it }
                 return null
             }
+            // The browser can also use a TextureView; exclude its subtree above.
             val video = android.view.inspector.WindowInspector.getGlobalWindowViews().firstNotNullOf { texture(it) }
             val root = video.rootView
             val coverage = video.width.toDouble() * video.height / (root.width.toDouble() * root.height)
@@ -338,6 +340,7 @@ class PreviewPlayerTest {
         delay(2000)
         withContext(Dispatchers.Main) {
             fun texture(view: android.view.View): android.view.TextureView? {
+                if (view is org.mozilla.geckoview.GeckoView) return null
                 if (view is android.view.TextureView) return view
                 if (view is android.view.ViewGroup) for (index in 0 until view.childCount) texture(view.getChildAt(index))?.let { return it }
                 return null
