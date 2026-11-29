@@ -474,4 +474,6 @@
     <string name="ui_biometric_failed">"생체 인식 인증에 실패했습니다"</string>
     <string name="ui_picture_in_picture">"화면 속 화면(PiP)"</string>
     <string name="ui_background_audio">"백그라운드 오디오 재생"</string>
+    <string name="ui_download_location">"사용자 지정 다운로드 위치"</string>
+    <string name="ui_auto_save_to_download_location">"완료된 다운로드를 폴더에 자동 저장"</string>
 </resources>

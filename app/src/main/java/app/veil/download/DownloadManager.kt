@@ -47,6 +47,7 @@ class DownloadManager(private val context: Context, val prefs: Prefs, private va
         private set
     var notice by mutableStateOf<DownloadTask?>(null)
     var onChanged: (() -> Unit)? = null
+    var onAutoExport: ((DownloadTask) -> Unit)? = null
     var onStopCapture: ((DownloadTask) -> Unit)? = null
     val activeCount get() = tasks.count { it.active }
     val working get() = activeCount > 0 || exports.progress != null
@@ -186,6 +187,9 @@ class DownloadManager(private val context: Context, val prefs: Prefs, private va
                         task.state = DownloadState.COMPLETE; task.headers = emptyMap(); task.speed = 0
                         task.total = task.received
                         persist()
+                        if (!task.vault && prefs.autoExport && prefs.exportFolder.isNotBlank() && !prefs.askExportLocation) {
+                            onAutoExport?.invoke(task)
+                        }
                     }
                 }
             } catch (_: CancellationException) {

@@ -157,6 +157,11 @@ class BrowserActivity : ComponentActivity(), Host {
             else if (exportTickets.size == 1) launchSaveExport() else if (exportTickets.isNotEmpty()) exportFolder.launch(defaultFolder)
         }
         app.cancelExports = { exportJob?.cancel(); releaseExports() }
+        app.downloads.onAutoExport = { task ->
+            if (exportTickets.isEmpty() && !app.prefs.askExportLocation) {
+                app.exportFiles?.invoke(listOf(task), false)
+            }
+        }
 
         readMotionScale()
         contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),false,motionObserver)

@@ -92,12 +92,13 @@ fun SettingsScreen(app: AppState) {
                     SettingsPage.DOWNLOAD -> {
                         Group { ValueRow(tr(R.string.ui_sniffer),if (p.sniffEnabled) SniffDepth.from(p.sniffDepth).label else tr(R.string.ui_enable_manually)) { app.settingsPage = SettingsPage.SNIFF } }
                         Group(tr(R.string.ui_export)) {
-                            ListRow(tr(R.string.ui_export_location),caption = p.exportFolderName.ifBlank { tr(R.string.ui_choose_each_time) },onClick = { scope.launch {
+                            ListRow(tr(R.string.ui_download_location),caption = p.exportFolderName.ifBlank { tr(R.string.ui_choose_each_time) },onClick = { scope.launch {
                                 try { app.pickExportFolder?.invoke(true) } catch (e: kotlinx.coroutines.CancellationException) { throw e }
                                 catch (_: Exception) { app.browser.host?.toast(tr(R.string.ui_could_not_choose_folder)) }
                             } })
+                            if (p.exportFolder.isNotBlank()) SwitchRow(tr(R.string.ui_auto_save_to_download_location),p.autoExport) { p.autoExport = it }
                             SwitchRow(tr(R.string.ui_ask_where_to_export_each_time),p.askExportLocation) { p.askExportLocation = it }
-                            if (p.exportFolder.isNotBlank()) ListRow(tr(R.string.ui_reset_export_location),onClick = { p.exportFolder = ""; p.exportFolderName = "" })
+                            if (p.exportFolder.isNotBlank()) ListRow(tr(R.string.ui_reset_export_location),onClick = { p.exportFolder = ""; p.exportFolderName = ""; p.autoExport = false })
                         }
                         Group { ListRow(tr(R.string.ui_open_downloads),onClick = { app.settingsOpen = false; app.openDownloads() }) }
                     }

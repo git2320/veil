@@ -474,4 +474,6 @@
     <string name="ui_biometric_failed">"生物识别验证失败"</string>
     <string name="ui_picture_in_picture">"画中画"</string>
     <string name="ui_background_audio">"后台音频播放"</string>
+    <string name="ui_download_location">"自定义下载位置"</string>
+    <string name="ui_auto_save_to_download_location">"下载完成后自动保存到文件夹"</string>
 </resources>

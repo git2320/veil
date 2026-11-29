@@ -481,4 +481,6 @@
     <string name="ui_biometric_failed">"Biometric verification failed"</string>
     <string name="ui_picture_in_picture">"Picture-in-Picture"</string>
     <string name="ui_background_audio">"Background audio playback"</string>
+    <string name="ui_download_location">"Custom download location"</string>
+    <string name="ui_auto_save_to_download_location">"Auto-save completed downloads to folder"</string>
 </resources>

@@ -474,4 +474,6 @@
     <string name="ui_biometric_failed">"Ошибка биометрической проверки"</string>
     <string name="ui_picture_in_picture">"Картинка в картинке"</string>
     <string name="ui_background_audio">"Воспроизведение звука в фоне"</string>
+    <string name="ui_download_location">"Папка загрузок"</string>
+    <string name="ui_auto_save_to_download_location">"Автосохранение завершённых загрузок в папку"</string>
 </resources>

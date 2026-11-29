@@ -474,4 +474,6 @@
     <string name="ui_biometric_failed">"生体認証に失敗しました"</string>
     <string name="ui_picture_in_picture">"ピクチャーインピクチャー"</string>
     <string name="ui_background_audio">"バックグラウンド音声再生"</string>
+    <string name="ui_download_location">"カスタムダウンロード先"</string>
+    <string name="ui_auto_save_to_download_location">"完了したダウンロードをフォルダに自動保存"</string>
 </resources>

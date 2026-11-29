@@ -61,6 +61,7 @@ class Prefs(context: Context) {
     var exportFolder by string("download_folder", "")
     var exportFolderName by string("download_folder_name", "")
     var askExportLocation by bool("ask_download_location", false)
+    var autoExport by bool("auto_export", false)
     /** Keep cookies and site storage between launches (stay logged in). History is never kept. */
     var keepCookies by bool("keep_cookies", true)
     /** Close every tab and the app when Veil stays in the background for [autoClearDelay] s. */
