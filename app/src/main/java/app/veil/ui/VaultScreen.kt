@@ -43,7 +43,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import app.veil.vault.VaultBiometric
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalView
@@ -123,8 +125,9 @@ fun VaultScreen(app: AppState) {
             IconBtn(Icons.AutoMirrored.Rounded.ArrowForward, tr(R.string.ui_go), enabled = address.isNotBlank(), onClick = { go() }, tint = c.accent)
         }
     }
-    val bioSupported = remember(context) { app.veil.vault.VaultBiometric.isSupported(context) }
-    var bioEnabled by remember(context) { mutableStateOf(app.veil.vault.VaultBiometric.isEnrolled(context)) }
+    val context = LocalContext.current
+    val bioSupported = remember(context) { VaultBiometric.isSupported(context) }
+    var bioEnabled by remember(context) { mutableStateOf(VaultBiometric.isEnrolled(context)) }
     NativeStylePage {
     Column(Modifier.fillMaxSize().background(if (glass) androidx.compose.ui.graphics.Color.Transparent else c.bg).statusBarsPadding().imePadding().navigationBarsPadding()) {
         TopBar(if (glass && listState.firstVisibleItemIndex == 0) "" else tr(R.string.ui_private_space), { app.vaultOpen = false }) {
@@ -137,12 +140,12 @@ fun VaultScreen(app: AppState) {
                     tint = if (bioEnabled) c.accent else c.textDim,
                     onClick = {
                         if (bioEnabled) {
-                            app.veil.vault.VaultBiometric.disable(context)
+                            VaultBiometric.disable(context)
                             bioEnabled = false
                             app.browser.host?.toast(tr(R.string.ui_biometric_disabled))
                         } else {
                             val dek = app.vault.opened?.dek ?: return@IconBtn
-                            app.veil.vault.VaultBiometric.enable(context, dek, tr(R.string.ui_biometric_unlock), tr(R.string.ui_cancel)) { ok ->
+                            VaultBiometric.enable(context, dek, tr(R.string.ui_biometric_unlock), tr(R.string.ui_cancel)) { ok ->
                                 bioEnabled = ok
                                 app.browser.host?.toast(tr(if (ok) R.string.ui_biometric_enabled else R.string.ui_biometric_failed))
                             }

@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import app.veil.AppState
 import app.veil.core.Search
+import app.veil.vault.VaultBiometric
 import app.veil.ui.theme.C
 import app.veil.ui.theme.styleBorder
 import app.veil.ui.theme.S
@@ -146,7 +147,7 @@ fun AddressEditor(app: AppState) {
                     IconBtn(Icons.Rounded.Cancel, tr(R.string.ui_clear), onClick = { text = ""; quickEngine = null }, size = D.pill, tint = c.textDim)
                 } else {
                     val ctx = androidx.compose.ui.platform.LocalContext.current
-                    if (app.vault.exists() && app.veil.vault.VaultBiometric.isEnrolled(ctx)) {
+                    if (app.vault.exists() && VaultBiometric.isEnrolled(ctx)) {
                         IconBtn(Icons.Rounded.Fingerprint, tr(R.string.ui_biometric_unlock), onClick = {
                             hideKeyboard(view)
                             app.openVaultBiometric(ctx)

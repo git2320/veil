@@ -5,10 +5,12 @@ import app.veil.core.tr
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.drawable.ColorDrawable
 import android.app.ActivityManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.app.Activity
 import android.provider.DocumentsContract

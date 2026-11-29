@@ -4,6 +4,7 @@ import app.veil.R
 import app.veil.core.tr
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
@@ -68,17 +69,6 @@ class AppState(context: Context) {
     var zoomOpen by mutableStateOf(false)
     var siteInfoOpen by mutableStateOf(false)
     var inPip by mutableStateOf(false)
-    fun toggleReaderTts(tab: Tab) {
-        if (tts.speaking) {
-            tts.stop()
-            return
-        }
-        tab.reader.onExitReader = { tts.stop() }
-        tab.reader.requestText { chunks ->
-            tts.start(chunks) { browser.host?.toast(tr(R.string.ui_tts_unavailable)) }
-        }
-    }
-    var finding by mutableStateOf(false)
     fun toggleReaderTts(tab: Tab) {
         if (tts.speaking) {
             tts.stop()
