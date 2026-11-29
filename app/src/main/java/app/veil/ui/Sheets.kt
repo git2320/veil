@@ -191,7 +191,7 @@ fun TabsSheet(app: AppState) {
             if (b.tabs.isNotEmpty()) {
                 Text(
                     tr(R.string.ui_close_all), style = T.bodyStrong, color = c.danger,
-                    modifier = Modifier.clip(RoundedCornerShape(S.card)).styleBorder().clickable {
+                    modifier = Modifier.clip(RoundedCornerShape(S.card)).clickable {
                         b.closeAll()
                         app.tabsOpen = false
                     }.padding(horizontal = D.s3, vertical = D.s3),
@@ -233,8 +233,7 @@ private fun TabCard(tab: Tab, selected: Boolean, onClick: () -> Unit, onClose: (
         Modifier
             .fillMaxWidth()
             .height(88.dp)
-            .clip(RoundedCornerShape(S.card)).styleBorder()
-            .background(c.pill)
+            .styleSurface(c.pill,outline = S.current.eink)
             .then(if (selected) Modifier.border(2.dp, c.accent, RoundedCornerShape(S.card)) else Modifier)
             .clickable(onClick = onClick)
             .padding(start = D.s3, top = D.s1, bottom = D.s3),

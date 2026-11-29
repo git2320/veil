@@ -73,7 +73,8 @@ import kotlin.math.abs
 @Composable
 internal fun MediaPreview(app: AppState, name: String, task: DownloadTask? = null, request: ResourcePreview? = null, session: ResourceSession? = null) {
     val context = LocalContext.current
-    val accent = C.c.accent
+    val accent = PlayerStyle.accent
+    val inactiveTrack = PlayerStyle.inactiveTrack
     val lifecycle = LocalLifecycleOwner.current
     val activity = context.activity()
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -307,7 +308,7 @@ internal fun MediaPreview(app: AppState, name: String, task: DownloadTask? = nul
             if (rate.boosting || dragging != null) Text(
                 if (dragging != null) "${mediaTime((dragging!! * duration).toLong())} / ${mediaTime(duration)}" else PreviewPlaybackRate.label(rate.actual),
                 style = T.caption, color = Color.White, modifier = Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-                    .padding(top = D.bar + D.s2).background(if (S.current.eink) Color.Black else Color.Black.copy(alpha = 0.6f), RoundedCornerShape(S.card)).padding(horizontal = D.s3, vertical = D.s2))
+                    .padding(top = D.bar + D.s2).mediaSurface(if (S.current.eink) Color.Black else Color.Black.copy(alpha = 0.6f)).padding(horizontal = D.s3, vertical = D.s2))
             AnimatedVisibility(volumeHud, modifier = Modifier.align(Alignment.CenterEnd).padding(end = D.s6), enter = fadeIn(), exit = fadeOut()) {
                 PlayerGestureFeedback(if (volume.level == 0) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,tr(R.string.ui_volume_feedback),volume.percent)
             }
@@ -315,7 +316,7 @@ internal fun MediaPreview(app: AppState, name: String, task: DownloadTask? = nul
                 PlayerGestureFeedback(Icons.Rounded.Brightness6,tr(R.string.ui_brightness_feedback),brightness.percent)
             }
             AnimatedVisibility(controls, modifier = Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
-                Row(Modifier.fillMaxWidth().then(if (S.current.eink) Modifier.background(Color.Black) else Modifier.background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent))))
+                Row(Modifier.fillMaxWidth().then(if (S.current.eink) Modifier.background(Color.Black) else if (S.current.material.glass) Modifier.mediaSurface(shape = androidx.compose.ui.graphics.RectangleShape) else Modifier.background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent))))
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).height(D.touch).padding(horizontal = D.s2),
                     verticalAlignment = Alignment.CenterVertically) {
                     PlayerAction(Icons.AutoMirrored.Rounded.ArrowBack, tr(R.string.ui_back), landscape, onClick = { close() })
@@ -341,7 +342,7 @@ internal fun MediaPreview(app: AppState, name: String, task: DownloadTask? = nul
                 }
             }
             AnimatedVisibility(controls, modifier = Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) {
-                Column(Modifier.fillMaxWidth().then(if (S.current.eink) Modifier.background(Color.Black) else Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)))))
+                Column(Modifier.fillMaxWidth().then(if (S.current.eink) Modifier.background(Color.Black) else if (S.current.material.glass) Modifier.mediaSurface(shape = androidx.compose.ui.graphics.RectangleShape) else Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)))))
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = D.s2)) {
                     val fraction = dragging ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
                     val bufferedFraction = if (duration > 0) (buffered.toFloat() / duration).coerceIn(0f, 1f) else 0f
@@ -384,7 +385,7 @@ internal fun MediaPreview(app: AppState, name: String, task: DownloadTask? = nul
                 }
             }
             if (!controls && duration > 0) Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(PlayerStyle.track)) {
-                drawLine(Color.White.copy(alpha = 0.2f), Offset.Zero, Offset(size.width, 0f), size.height)
+                drawLine(inactiveTrack, Offset.Zero, Offset(size.width, 0f), size.height)
                 drawLine(accent, Offset.Zero, Offset(size.width * (position.toFloat() / duration).coerceIn(0f, 1f), 0f), size.height)
             }
         }
@@ -393,7 +394,7 @@ internal fun MediaPreview(app: AppState, name: String, task: DownloadTask? = nul
 
 @Composable
 private fun PlayerGestureFeedback(icon: ImageVector, label: String, percent: Int) {
-    Row(Modifier.background(PlayerStyle.panel,RoundedCornerShape(S.card)).padding(horizontal = D.s3,vertical = D.s2)
+    Row(Modifier.mediaSurface().padding(horizontal = D.s3,vertical = D.s2)
         .semantics { contentDescription = label; stateDescription = "$percent%" },verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(D.s2)) {
         Icon(icon,null,tint = Color.White,modifier = Modifier.size(PlayerStyle.icon))

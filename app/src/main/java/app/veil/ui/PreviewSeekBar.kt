@@ -28,7 +28,9 @@ import app.veil.ui.theme.PlayerStyle
 @Composable
 internal fun PreviewSeekBar(value: Float, buffered: Float, enabled: Boolean, scrubbing: Boolean,
     onScrub: (Float?) -> Unit, onSeek: (Float) -> Unit, modifier: Modifier = Modifier, label: String = tr(R.string.ui_playback_progress), steps: Int = 0) {
-    val accent = C.c.accent
+    val accent = PlayerStyle.accent
+    val inactiveTrack = PlayerStyle.inactiveTrack
+    val bufferedTrack = PlayerStyle.bufferedTrack
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val currentScrub by rememberUpdatedState(onScrub)
     val currentSeek by rememberUpdatedState(onSeek)
@@ -74,8 +76,8 @@ internal fun PreviewSeekBar(value: Float, buffered: Float, enabled: Boolean, scr
         val start = if (rtl) size.width - inset else inset
         val end = if (rtl) inset else size.width - inset
         fun point(fraction: Float) = Offset(start + (end - start) * fraction.coerceIn(0f, 1f), size.height / 2)
-        drawLine(Color.White.copy(alpha = 0.22f), point(0f), point(1f), stroke.toPx(), StrokeCap.Round)
-        drawLine(Color.White.copy(alpha = 0.42f), point(0f), point(buffered), stroke.toPx(), StrokeCap.Round)
+        drawLine(inactiveTrack, point(0f), point(1f), stroke.toPx(), StrokeCap.Round)
+        drawLine(bufferedTrack, point(0f), point(buffered), stroke.toPx(), StrokeCap.Round)
         drawLine(accent, point(0f), point(value), stroke.toPx(), StrokeCap.Round)
         if (enabled) drawCircle(accent, thumb.toPx() / 2, point(value))
     }

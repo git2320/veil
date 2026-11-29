@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.sp
 @Immutable data class VeilMaterial(val glass: Boolean = false, val tint: Float = 1f)
 object GlassStyle {
     const val minimumTint = 10
-    const val minimumWebTint = .84f
+    const val minimumWebTint = .96f
     const val minimumFallbackTint = .76f
 }
 @Immutable data class VeilMotion(val reduced: Boolean = false,val pressScale: Float = 1f) {

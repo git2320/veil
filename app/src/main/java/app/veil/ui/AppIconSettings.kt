@@ -62,7 +62,7 @@ fun AppIconSettings(app: AppState) {
                 row.forEach { preset ->
                     val checked = app.icons.current == preset
                     val image = remember(preset) { app.icons.preview(preset).asImageBitmap() }
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(S.card)).styleBorder()
+                    Column(Modifier.weight(1f).styleSurface(androidx.compose.ui.graphics.Color.Transparent,selected = checked,outline = false)
                         .semantics { selected = checked }
                         .clickable(enabled = !applying) {
                             applying = true
@@ -79,7 +79,7 @@ fun AppIconSettings(app: AppState) {
                                 .padding(D.s1))
                             if (checked) Icon(Icons.Rounded.Check,null,tint = c.accent,modifier = Modifier.size(D.s4))
                         }
-                        Text(preset.label,style = if (checked) T.bodyStrong else T.body,color = if (checked) c.accent else c.text,
+                        Text(preset.label,style = if (checked) T.bodyStrong else T.body,color = selectionTextColor(checked),
                             modifier = Modifier.padding(top = D.s2))
                     }
                 }

@@ -122,7 +122,7 @@ chmod +x gradlew
 
 ## 参与开发
 
-[反馈问题](https://github.com/xurdinge/veil/issues) · [提交改进](https://github.com/xurdinge/veil/pulls) · [开发指南](docs/DEVELOPMENT.md) · [界面与多语言规范](AGENTS.md)
+[反馈问题](https://github.com/xurdinge/veil/issues) · [提交改进](https://github.com/xurdinge/veil/pulls) · [开发指南](docs/DEVELOPMENT.md) · [界面适配](docs/UI.md) · [界面与多语言规范](AGENTS.md)
 
 新增界面功能需同步适配六种语言，沿用现有控件与视觉风格。提交前运行 `python tools/check_locales.py` 和相关检查；界面自动化仅使用模拟器。
 

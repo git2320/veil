@@ -52,6 +52,8 @@ import app.veil.browser.UiRequest
 import app.veil.core.Search
 import app.veil.vault.Vault
 import app.veil.vault.VaultItem
+import app.veil.ui.theme.styleSurface
+import app.veil.ui.theme.selectionTextColor
 import app.veil.ui.theme.C
 import app.veil.ui.theme.styleBorder
 import app.veil.ui.theme.S
@@ -102,13 +104,13 @@ fun VaultScreen(app: AppState) {
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     @Composable fun addressBox() {
         Row(Modifier.fillMaxWidth().padding(horizontal = D.s4, vertical = D.s2), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f).height(D.touch).clip(RoundedCornerShape(S.control)).background(c.pill).padding(start = D.s3),
+            Row(Modifier.weight(1f).height(D.touch).styleSurface(c.pill,shape = RoundedCornerShape(S.control),outline = false).padding(start = D.s3),
                 verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Search, null, tint = c.textDim, modifier = Modifier.size(D.icon))
                 Spacer(Modifier.width(D.s2))
                 if (quickSearch != null) {
-                    Text(quickSearch.engine.name,style = T.caption,color = c.accent,maxLines = 1,overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 100.dp).clip(RoundedCornerShape(D.s1)).background(c.accent.copy(alpha = 0.12f))
+                    Text(quickSearch.engine.name,style = T.caption,color = selectionTextColor(true),maxLines = 1,overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 100.dp).styleSurface(c.accent.copy(alpha = 0.12f),RoundedCornerShape(D.s1),selected = true,outline = false)
                             .clickable { address = quickSearch.query }.padding(horizontal = D.s2,vertical = D.s1))
                     Spacer(Modifier.width(D.s2))
                 }
@@ -132,7 +134,7 @@ fun VaultScreen(app: AppState) {
         LazyColumn(Modifier.weight(1f),state = listState) {
             if (glass) {
                 item { Text(tr(R.string.ui_private_space),style = T.large,color = c.text,modifier = Modifier.padding(horizontal = D.s6,vertical = D.s2)) }
-                stickyHeader { Box(Modifier.background(c.bg)) { addressBox() } }
+                stickyHeader { Box(Modifier.styleSurface(c.bg,outline = false)) { addressBox() } }
             }
             if (from != null && !app.vault.contains(from.url)) {
                 item {
@@ -140,8 +142,7 @@ fun VaultScreen(app: AppState) {
                         Modifier
                             .padding(horizontal = D.s4, vertical = D.s2)
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(S.card)).styleBorder()
-                            .background(c.surface)
+                            .styleSurface(c.surface,elevation = 2.dp)
                             .padding(start = D.s4, top = D.s2, bottom = D.s2, end = D.s2),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -187,7 +188,7 @@ fun VaultScreen(app: AppState) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = D.s6)
-                        .clip(RoundedCornerShape(S.card)).styleBorder()
+                        .clip(RoundedCornerShape(S.card))
                         .clickable {
                             b.requests += UiRequest.Message(
                                 b.nextId(), tr(R.string.ui_delete_private_space), tr(R.string.ui_everything_will_be_permanently_deleted_and_cannot_be_recovered_the_p),

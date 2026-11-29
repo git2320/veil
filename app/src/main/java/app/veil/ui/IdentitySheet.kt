@@ -46,14 +46,15 @@ fun IdentitySheet(app: AppState, tab: Tab? = null) {
         Row(Modifier.fillMaxWidth().height(D.bar).padding(start = D.s4, end = D.s2), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(tr(R.string.ui_user_agent), style = T.title, color = c.text, modifier = Modifier.weight(1f))
         }
-        Column(Modifier.fillMaxWidth().weight(1f, fill = false).background(c.bg).verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxWidth().weight(1f, fill = false).background(if (S.current.material.glass) androidx.compose.ui.graphics.Color.Transparent else c.bg).verticalScroll(rememberScrollState())) {
             @Composable fun preset(id: String) {
                 val preset = BrowserIdentity.presets.first { it.id == id }
                 val active = choice.id == id
-                ListRow(preset.label,modifier = Modifier.background(if (active) c.accent.copy(alpha = 0.10f) else c.surface,RoundedCornerShape(S.card))
-                    .semantics { selected = active },titleColor = if (active) c.accent else c.text,
+                ListRow(preset.label,modifier = Modifier.styleSurface(if (active) c.accent.copy(alpha = 0.10f) else c.surface,
+                    RoundedCornerShape(S.card),selected = active,outline = false)
+                    .semantics { selected = active },titleColor = selectionTextColor(active),
                     onClick = { apply(choice.copy(id = id,enhanced = id != "default" && choice.enhanced)) },trailing = {
-                        if (active) Icon(Icons.Rounded.Check,null,tint = c.accent,modifier = Modifier.size(D.icon))
+                        if (active) Icon(Icons.Rounded.Check,null,tint = selectionTextColor(true),modifier = Modifier.size(D.icon))
                     })
             }
             Group { preset("default") }

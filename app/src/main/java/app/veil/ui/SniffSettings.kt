@@ -85,10 +85,10 @@ internal fun SniffDepthControl(value: SniffDepth, onChange: (SniffDepth) -> Unit
                     .semantics { this.selected = active }
                     .clickable(role = Role.RadioButton) { position = option.ordinal.toFloat(); onChange(option) },
                     contentAlignment = Alignment.Center) {
-                    Text(option.label,style = if (active) T.bodyStrong else T.body,color = if (active) c.accent else c.textDim,
+                    Text(option.label,style = if (active) T.bodyStrong else T.body,color = if (active) selectionTextColor(true) else c.textDim,
                         maxLines = 2,overflow = TextOverflow.Ellipsis,textAlign = TextAlign.Center,
-                        modifier = Modifier.background(if (active) c.accent.copy(alpha = 0.1f) else androidx.compose.ui.graphics.Color.Transparent,
-                            RoundedCornerShape(D.s1)).padding(vertical = D.s1))
+                        modifier = Modifier.styleSurface(if (active) c.accent.copy(alpha = 0.1f) else androidx.compose.ui.graphics.Color.Transparent,
+                            RoundedCornerShape(D.s1),selected = active,outline = false).padding(vertical = D.s1))
                 }
             }
             }
@@ -102,6 +102,12 @@ internal fun SniffDepthControl(value: SniffDepth, onChange: (SniffDepth) -> Unit
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SniffDepthSlider(position: Float, onValueChange: (Float) -> Unit, onFinish: () -> Unit, modifier: Modifier) {
+    if (S.current.material.glass || S.current.eink) {
+        VeilSlider(position,onValueChange,modifier.heightIn(min = D.touch).semantics {
+            contentDescription = tr(R.string.ui_sniffing_depth); stateDescription = SniffDepth.from(position.roundToInt()).label
+        },valueRange = 0f..2f,steps = 1,onValueChangeFinished = onFinish)
+        return
+    }
     val c = C.c
     val thumb = if (c.isDark) c.text else c.surface
     val colors = SliderDefaults.colors(thumbColor = thumb,activeTrackColor = c.accent,

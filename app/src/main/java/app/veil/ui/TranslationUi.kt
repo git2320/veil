@@ -158,7 +158,7 @@ fun TranslationBar(app: AppState,tab: Tab?) {
         }
     }
     if (state.translated || state.busy || state.error != null || foreign && app.prefs.translationMode == 1) {
-        Row(Modifier.fillMaxWidth().background(c.surface).padding(horizontal = D.s3)) {
+        Row(Modifier.fillMaxWidth().styleSurface(c.surface,androidx.compose.ui.graphics.RectangleShape,outline = false).padding(horizontal = D.s3)) {
             Text(if (state.busy) tr(R.string.ui_translating) else if (state.translated) tr(R.string.ui_translated_to ,(app.translations.label(state.target)).toString()) else state.error ?: tr(R.string.ui_translate_this_page),
                 style = T.caption,color = c.textDim,modifier = Modifier.weight(1f).padding(vertical = D.s4))
             if (state.translated) TextButton(onClick = { scope.launch { app.translations.restore(tab) } }) { Text(tr(R.string.ui_show_original),style = T.caption) }

@@ -50,6 +50,7 @@ import app.veil.ui.theme.S
 import app.veil.ui.theme.D
 import app.veil.ui.theme.T
 import app.veil.ui.theme.GlassSurface
+import app.veil.ui.theme.*
 
 /**
  * Full-screen address input. Suggestions come only from your own bookmarks on the device;
@@ -80,10 +81,10 @@ fun AddressEditor(app: AppState) {
         app.submit(t)
     }
 
-    Column(
+    NativeStylePage { Column(
         Modifier
             .fillMaxSize()
-            .background(c.bg)
+            .background(if (S.current.material.glass) androidx.compose.ui.graphics.Color.Transparent else c.bg)
             .statusBarsPadding()
             .imePadding()
             .navigationBarsPadding(),
@@ -115,15 +116,15 @@ fun AddressEditor(app: AppState) {
         }
         Hairline()
         Row(
-            Modifier.fillMaxWidth().height(D.bar).background(c.surface).padding(horizontal = D.s2),
+            Modifier.fillMaxWidth().height(D.bar).styleSurface(c.surface,androidx.compose.ui.graphics.RectangleShape,outline = false).padding(horizontal = D.s2),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(D.s1),
         ) {
             AddressInputSurface(Modifier.weight(1f)) {
                 Icon(Icons.Rounded.Search, null, tint = c.textDim, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(D.s2))
-                if (quickEngine != null) Text(engine.name,style = T.caption,color = c.accent,maxLines = 1,overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 100.dp).clip(RoundedCornerShape(D.s1)).background(c.accent.copy(alpha = 0.12f))
+                if (quickEngine != null) Text(engine.name,style = T.caption,color = selectionTextColor(true),maxLines = 1,overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 100.dp).styleSurface(c.accent.copy(alpha = 0.12f),RoundedCornerShape(D.s1),selected = true,outline = false)
                         .clickable(onClickLabel = tr(R.string.ui_cancel_quick_search)) { quickEngine = null }.padding(horizontal = D.s2,vertical = D.s1))
                 if (quickEngine != null) Spacer(Modifier.width(D.s2))
                 PrivateField(
@@ -157,7 +158,7 @@ fun AddressEditor(app: AppState) {
                         style = T.bodyStrong,
                         color = c.accent,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(S.card)).styleBorder()
+                            .clip(RoundedCornerShape(S.card))
                             .clickable { close() }
                             .padding(horizontal = D.s2, vertical = D.s3),
                     )
@@ -175,7 +176,7 @@ fun AddressEditor(app: AppState) {
                 }
             }
         }
-    }
+    } }
 }
 
 @Composable private fun AddressInputSurface(modifier: Modifier,content: @Composable RowScope.() -> Unit) {

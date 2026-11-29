@@ -1,5 +1,7 @@
 package app.veil.ui
 
+import app.veil.ui.theme.VeilSwitch as Switch
+
 import android.content.Context
 import android.text.InputType
 import android.view.KeyEvent
@@ -22,7 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.widget.doAfterTextChanged
+import app.veil.ui.theme.styleSurface
 import app.veil.ui.theme.C
 import app.veil.ui.theme.S
 import app.veil.ui.theme.D
@@ -96,7 +98,7 @@ fun LetterTile(text: String, size: Dp = D.tile, modifier: Modifier = Modifier) {
         return
     }
     Box(
-        modifier.size(size).clip(RoundedCornerShape(S.card)).styleBorder().background(c.pill),
+        modifier.size(size).styleSurface(c.pill,outline = S.current.eink),
         contentAlignment = Alignment.Center,
     ) {
         Text(letter, style = T.title, color = c.text, textAlign = TextAlign.Center)
@@ -155,6 +157,7 @@ fun SwitchRow(title: String, checked: Boolean, caption: String? = null, onChange
         Switch(
             checked = checked,
             onCheckedChange = onChange,
+            modifier = Modifier.semantics { contentDescription = title },
             colors = SwitchDefaults.colors(
                 checkedThumbColor = if (S.current.material.glass) Color.White else c.onAccent, checkedTrackColor = track,
                 uncheckedThumbColor = c.textDim, uncheckedTrackColor = c.pill, uncheckedBorderColor = c.line,
@@ -309,8 +312,7 @@ fun FieldBox(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
         modifier
             .fillMaxWidth()
             .height(D.pill + D.s2)
-            .clip(RoundedCornerShape(S.card)).styleBorder()
-            .background(C.c.pill)
+            .styleSurface(C.c.pill,outline = S.current.eink)
             .padding(horizontal = D.s3),
         contentAlignment = Alignment.CenterStart,
     ) { content() }

@@ -45,8 +45,8 @@ object ScanStyle {
     val foreground = Color.White
     val scrim: Color @Composable get() = if (S.current.eink) Color.Black else Color.Black.copy(alpha = 0.4f)
     val chromeShade = Color.Black.copy(alpha = 0.45f)
-    val control: Color @Composable get() = if (S.current.eink) Color(0xFF404040) else Color.White.copy(alpha = 0.16f)
-    val activeControl: Color @Composable get() = if (S.current.eink) Color.White else Color.White.copy(alpha = 0.9f)
+    val control: Color @Composable get() = if (S.current.eink) Color(0xFF404040) else if (S.current.material.glass) Color(0xD91C1C1E) else Color.White.copy(alpha = 0.16f)
+    val activeControl: Color @Composable get() = if (S.current.eink || S.current.material.glass) Color.White else Color.White.copy(alpha = 0.9f)
     val onActiveControl = Color.Black
     val message: Color @Composable get() = if (S.current.eink) Color.Black else Color.Black.copy(alpha = 0.6f)
     val frame: Color @Composable get() = if (S.current.eink) Color.White else Color.White.copy(alpha = 0.35f)
@@ -54,7 +54,10 @@ object ScanStyle {
 
 /** Small visuals retain the same 48dp touch targets as the rest of the app. */
 object PlayerStyle {
-    val panel: Color @Composable get() = if (S.current.eink) Color.Black else Color(0xEB17181B)
+    val accent: Color @Composable get() = if (S.current.eink) Color.White else C.c.accent
+    val panel: Color @Composable get() = if (S.current.eink) Color.Black else if (S.current.material.glass) Color(0xD91C1C1E) else Color(0xEB17181B)
+    val inactiveTrack: Color @Composable get() = if (S.current.eink) Color(0xFF404040) else Color.White.copy(alpha = .22f)
+    val bufferedTrack: Color @Composable get() = if (S.current.eink) Color(0xFFC0C0C0) else Color.White.copy(alpha = .42f)
     val foreground = Color.White
     val icon = 20.dp
     val track = 2.dp

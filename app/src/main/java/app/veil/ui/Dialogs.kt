@@ -1,9 +1,9 @@
 package app.veil.ui
 
+import app.veil.ui.theme.VeilCheckbox as Checkbox
+
 import app.veil.R
 import app.veil.core.tr
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +22,6 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Share
 import app.veil.ui.theme.VeilAlertDialog as AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -206,48 +205,13 @@ private fun ChoiceDialog(r: UiRequest.Choice, finish: () -> Unit) {
 /** Native date/time pickers; week and month inputs fall back to typing. */
 @Composable
 private fun DateTimeDialog(r: UiRequest.DateTime, finish: () -> Unit) {
-    val context = LocalContext.current
     val answer: (String?) -> Unit = { v ->
         finish()
         r.onResult(v)
     }
     when (r.kind) {
         DateTimePrompt.Type.DATE, DateTimePrompt.Type.TIME, DateTimePrompt.Type.DATETIME_LOCAL -> {
-            DisposableEffect(r.id) {
-                val cal = Calendar.getInstance()
-                val init = r.initial.orEmpty()
-                Regex("(\\d{4})-(\\d{2})-(\\d{2})").find(init)?.destructured?.let { (y, m, d) ->
-                    cal.set(y.toInt(), m.toInt() - 1, d.toInt())
-                }
-                Regex("(\\d{2}):(\\d{2})").find(init)?.destructured?.let { (h, mi) ->
-                    cal.set(Calendar.HOUR_OF_DAY, h.toInt()); cal.set(Calendar.MINUTE, mi.toInt())
-                }
-                var answered = false
-                fun reply(v: String?) {
-                    if (!answered) {
-                        answered = true
-                        answer(v)
-                    }
-                }
-                fun pickTime(prefix: String) {
-                    TimePickerDialog(context, { _, h, mi ->
-                        reply(prefix + "%02d:%02d".format(h, mi))
-                    }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), true).apply {
-                        setOnCancelListener { reply(null) }
-                    }.show()
-                }
-                if (r.kind == DateTimePrompt.Type.TIME) {
-                    pickTime("")
-                } else {
-                    DatePickerDialog(context, { _, y, m, d ->
-                        val date = "%04d-%02d-%02d".format(y, m + 1, d)
-                        if (r.kind == DateTimePrompt.Type.DATE) reply(date) else pickTime(date + "T")
-                    }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).apply {
-                        setOnCancelListener { reply(null) }
-                    }.show()
-                }
-                onDispose { }
-            }
+            StyledDateTimePicker(r,answer)
         }
         else -> {
             val hint = if (r.kind == DateTimePrompt.Type.MONTH) tr(R.string.ui_format_2026_11) else tr(R.string.ui_format_2026_w47)

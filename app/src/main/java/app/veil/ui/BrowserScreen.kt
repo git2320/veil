@@ -175,7 +175,7 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = D.bar))
         }
         exportProgress?.let { progress ->
-            Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().background(c.surface).statusBarsPadding()) {
+            Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().styleSurface(c.surface,androidx.compose.ui.graphics.RectangleShape,outline = false).statusBarsPadding()) {
                 Row(Modifier.fillMaxWidth().height(D.touch).padding(horizontal = D.s4), verticalAlignment = Alignment.CenterVertically) {
                     Text(tr(R.string.ui_exporting), style = T.caption, color = c.text, modifier = Modifier.weight(1f))
                     Text("${(progress * 100).toInt()}%", style = T.caption, color = c.textDim)

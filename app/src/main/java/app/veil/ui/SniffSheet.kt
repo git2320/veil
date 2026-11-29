@@ -1,5 +1,7 @@
 package app.veil.ui
 
+import app.veil.ui.theme.VeilRadioButton as RadioButton
+
 import app.veil.R
 import app.veil.core.tr
 import androidx.compose.foundation.background
@@ -200,7 +202,7 @@ private fun SniffThumbnail(loader: ResourceThumbnails, resource: Resource) {
         catch (e: CancellationException) { throw e }
         catch (_: Exception) { }
     }
-    Box(Modifier.size(72.dp, 56.dp).clip(RoundedCornerShape(S.card)).styleBorder().background(C.c.pill), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(72.dp, 56.dp).styleSurface(C.c.pill,outline = S.current.eink), contentAlignment = Alignment.Center) {
         val bitmap = image
         if (bitmap != null) Image(bitmap.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else Icon(resourceIcon(resource.kind), null, tint = C.c.textDim, modifier = Modifier.size(D.icon))

@@ -137,6 +137,7 @@
     view.host.style.setProperty("--vy",(viewport?.offsetTop || 0)+"px");
     const palette = bounded(config.palette,4);
     const ink = config.eink || palette === 4;
+    view.host.toggleAttribute("glass",config.glass === true && !ink);
     const dark = palette === 3 || (palette === 0 || palette === 4) && config.dark;
     const bg = ink ? dark ? "#000" : "#fff" : palette === 2 ? "#f5efdf" : dark ? "#101114" : "#fafafa";
     const fg = ink ? dark ? "#fff" : "#000" : dark ? "#efeff2" : "#1b1b20";
@@ -167,6 +168,7 @@
     blockquote{margin:1em 0;padding-inline-start:1em;border-inline-start:3px solid currentColor}pre{white-space:pre-wrap;border:1px solid currentColor;padding:12px}code{font-family:monospace}table{display:block;max-width:100%;overflow:auto;border-collapse:collapse}td,th{border:1px solid currentColor;padding:8px}
     canvas.reader-image{display:block;max-width:100%;height:auto;margin:24px auto;cursor:zoom-in}:host([hide-images]) .reader-image{display:none}button{font:inherit;color:inherit;cursor:pointer;background:var(--bg);border:1.5px solid currentColor;min-width:48px;min-height:48px;border-radius:24px}button:focus-visible,canvas:focus-visible{outline:2px solid currentColor;outline-offset:3px}
     nav{position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:space-between;padding:0 16px;pointer-events:none}nav[hidden]{display:none}nav button{pointer-events:auto}
+    :host([glass]) button{background:color-mix(in srgb,var(--bg) 84%,transparent);border-color:color-mix(in srgb,var(--fg) 16%,transparent);box-shadow:0 2px 8px #0002;backdrop-filter:blur(12px)}
     .viewer{position:absolute;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}.viewer canvas{max-width:100%;max-height:100%;object-fit:contain}.image-close{position:absolute;top:12px;right:12px;font-size:28px}
   `.replace(/(\d+(?:\.\d+)?)px/g,(_,value) => `calc(${value}px * var(--unit,1))`);
   function enter() {

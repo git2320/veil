@@ -96,8 +96,9 @@ import app.veil.ui.theme.C
 import app.veil.ui.theme.styleBorder
 import app.veil.ui.theme.S
 import app.veil.ui.theme.D
-import app.veil.ui.theme.styleBorder
 import app.veil.ui.theme.ScanStyle
+import app.veil.ui.theme.mediaSurface
+import app.veil.ui.theme.styleSurface
 import app.veil.ui.theme.T
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -321,8 +322,7 @@ private fun ScannerButton(
     enabled: Boolean = true,
     active: Boolean = false,
 ) {
-    IconBtn(icon, label, onClick, modifier.clip(CircleShape)
-        .background(if (active) ScanStyle.activeControl else ScanStyle.control), enabled = enabled,
+    IconBtn(icon, label, onClick, modifier.mediaSurface(if (active) ScanStyle.activeControl else ScanStyle.control,CircleShape), enabled = enabled,
         tint = if (active) ScanStyle.onActiveControl else ScanStyle.foreground)
 }
 
@@ -358,7 +358,7 @@ private fun MarkedScanImage(image: ScanImage, onSelect: (ScanCode) -> Unit) {
             val x = (ox + code.points.map { it.x }.average().toFloat() * dw).coerceIn(halfTouch, max(width - halfTouch, halfTouch))
             val y = (oy + code.points.map { it.y }.average().toFloat() * dh).coerceIn(halfTouch, max(height - halfTouch, halfTouch))
             Box(Modifier.offset(with(density) { x.toDp() } - D.touch / 2, with(density) { y.toDp() } - D.touch / 2)
-                .size(D.touch).clip(CircleShape).background(c.surface).border(D.hairline, c.text, CircleShape)
+                .size(D.touch).styleSurface(c.surface,CircleShape,web = true)
                 .clickable(onClickLabel = tr(R.string.ui_view_qr_code ,(index + 1).toString())) { onSelect(code) }
                 .semantics { contentDescription = tr(R.string.ui_qr_code ,(index + 1).toString()) }, contentAlignment = Alignment.Center) {
                 Text("${index + 1}", style = T.bodyStrong, color = c.text)

@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 
@@ -29,7 +29,7 @@ class VeilBackdrop(val layer: GraphicsLayer) {
 val LocalVeilBackdrop = staticCompositionLocalOf<VeilBackdrop?> { null }
 
 fun Modifier.recordVeilBackdrop(backdrop: VeilBackdrop?) = if (backdrop == null) this else
-    onGloballyPositioned { backdrop.origin = it.positionInRoot() }.drawWithContent {
+    onGloballyPositioned { backdrop.origin = it.positionOnScreen() }.drawWithContent {
         backdrop.layer.record { this@drawWithContent.drawContent() }
         backdrop.available = true
         drawLayer(backdrop.layer)
@@ -62,22 +62,51 @@ fun Modifier.recordVeilBackdrop(backdrop: VeilBackdrop?) = if (backdrop == null)
     else -> this
 }
 
-@Composable fun GlassSurface(modifier: Modifier = Modifier,web: Boolean = false,
-    shape: Shape = RoundedCornerShape(S.card),outline: Boolean = true,elevation: Dp = 4.dp,
-    content: @Composable BoxScope.() -> Unit) {
+/** Shared by cards and controls without adding layout nodes or changing their hit areas. */
+@Composable fun Modifier.styleSurface(color: Color = C.c.surface,shape: Shape = RoundedCornerShape(S.card),
+    outline: Boolean = true,elevation: Dp = 0.dp,selected: Boolean = false,
+    web: Boolean = LocalVeilBackdrop.current == null): Modifier {
     val style = S.current; val colors = C.c; val backdrop = LocalVeilBackdrop.current
     var origin by remember { mutableStateOf(Offset.Zero) }
     val glass = style.material.glass
     val canBlur = glass && !web && Build.VERSION.SDK_INT >= 31 && backdrop != null
+    val blurLayer = if (canBlur) rememberGraphicsLayer() else null
+    val blur = remember { BlurEffect(24f,24f,TileMode.Clamp) }
     val opacity = if (!glass) 1f else if (web) style.material.tint.coerceAtLeast(GlassStyle.minimumWebTint)
         else if (!canBlur) style.material.tint.coerceAtLeast(GlassStyle.minimumFallbackTint) else style.material.tint
-    Box(modifier.then(if (glass && elevation > 0.dp) Modifier.shadow(elevation,shape) else Modifier).clip(shape)
-        .onGloballyPositioned { origin = it.positionInRoot() }.then(if (outline) Modifier.styleBorder(shape) else Modifier)) {
-        if (canBlur && backdrop != null) {
-            Box(Modifier.matchParentSize().graphicsLayer { renderEffect = BlurEffect(24f,24f,TileMode.Clamp) }
-                .drawWithContent { if (backdrop.available) translate(backdrop.origin.x-origin.x,backdrop.origin.y-origin.y) { drawLayer(backdrop.layer) } })
-        }
-        Box(Modifier.matchParentSize().background(colors.surface.copy(alpha = opacity)))
-        content()
+    val fill = when {
+        glass -> colors.surface.copy(alpha = opacity)
+        style.eink && selected -> colors.accent
+        style.eink && color.alpha > 0f -> color.copy(alpha = 1f)
+        else -> color
     }
+    return then(if (glass && elevation > 0.dp) Modifier.shadow(elevation,shape) else Modifier).clip(shape)
+        .onGloballyPositioned { origin = it.positionOnScreen() }
+        .then(if (outline) Modifier.styleBorder(shape) else Modifier).drawWithContent {
+        if (canBlur && backdrop?.available == true && blurLayer != null) {
+            blurLayer.renderEffect = blur
+            blurLayer.record {
+                translate(backdrop.origin.x-origin.x,backdrop.origin.y-origin.y) { drawLayer(backdrop.layer) }
+            }
+            drawLayer(blurLayer)
+        }
+        drawRect(fill)
+        if (glass && selected) drawRect(colors.accent.copy(alpha = .16f))
+        drawContent()
+    }
+}
+
+@Composable fun GlassSurface(modifier: Modifier = Modifier,web: Boolean = false,
+    shape: Shape = RoundedCornerShape(S.card),outline: Boolean = true,elevation: Dp = 4.dp,
+    content: @Composable BoxScope.() -> Unit) {
+    Box(modifier.styleSurface(shape = shape,outline = outline,elevation = elevation,web = web),content = content)
+}
+
+@Composable fun selectionTextColor(selected: Boolean): Color = if (S.current.eink && selected) C.c.onAccent
+    else if (selected) C.c.accent else C.c.text
+
+/** Camera and video surfaces retain a dark palette over content that cannot be sampled. */
+@Composable fun Modifier.mediaSurface(color: Color = PlayerStyle.panel,shape: Shape = RoundedCornerShape(S.card)): Modifier {
+    val fill = if (S.current.eink) color.copy(alpha = 1f) else if (S.current.material.glass && color != Color.White) PlayerStyle.panel else color
+    return clip(shape).background(fill).then(if (S.current.material.glass) Modifier.border(1.dp,Color.White.copy(alpha = .12f),shape) else Modifier)
 }

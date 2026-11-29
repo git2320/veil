@@ -1,5 +1,7 @@
 package app.veil.ui
 
+import app.veil.ui.theme.VeilCheckbox as Checkbox
+
 import app.veil.R
 import app.veil.core.tr
 import android.os.Build
@@ -86,7 +88,7 @@ fun DownloadsScreen(app: AppState) {
         LazyColumn(Modifier.weight(1f),state = listState, contentPadding = PaddingValues(bottom = D.s6)) {
             if (glass) {
                 item { Text(tr(R.string.ui_downloads),style = T.large,color = c.text,modifier = Modifier.padding(horizontal = D.s6,vertical = D.s2)) }
-                stickyHeader { Box(Modifier.background(c.bg)) { filters() } }
+                stickyHeader { Box(Modifier.styleSurface(c.bg,outline = false)) { filters() } }
             }
             if (app.downloads.loading) item { Box(Modifier.fillMaxWidth().padding(D.touch), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = c.accent, modifier = Modifier.size(D.icon))
@@ -97,8 +99,7 @@ fun DownloadsScreen(app: AppState) {
             }
             if (ongoing.isNotEmpty()) item { SectionLabel(tr(R.string.ui_in_progress)) }
             items(ongoing, key = { it.id }) { task ->
-                Column(Modifier.padding(horizontal = D.s4, vertical = D.s1).fillMaxWidth().clip(RoundedCornerShape(S.card)).styleBorder()
-                    .background(c.surface).combinedClickable(onClick = { if (selecting) toggle(task) }, onLongClick = { menu = task })) {
+                Column(Modifier.padding(horizontal = D.s4, vertical = D.s1).fillMaxWidth().styleSurface(c.surface,elevation = 2.dp).combinedClickable(onClick = { if (selecting) toggle(task) }, onLongClick = { menu = task })) {
                     ListRow(task.name, caption = if (task.error.isNotEmpty()) task.error else listOf(task.state.label,
                         if (task.total > 0) "${(task.progress * 100).toInt()}%" else fileSize(task.received),
                         if (task.speed > 0) "${fileSize(task.speed)}/s" else "").filter { it.isNotEmpty() }.joinToString(" · "),
@@ -110,15 +111,13 @@ fun DownloadsScreen(app: AppState) {
                                     else if (task.active) app.downloads.pause(task) else { app.downloads.resume(task); requestDownloadNotifications(app) }
                                 })
                         })
-                    Box(Modifier.fillMaxWidth().height(D.s1).background(c.pill)) {
-                        Box(Modifier.fillMaxWidth(task.progress).fillMaxHeight().background(c.accent))
-                    }
+                    LinearProgressIndicator(progress = { task.progress },modifier = Modifier.fillMaxWidth().height(D.s1),
+                        color = c.accent,trackColor = c.pill)
                 }
             }
             if (completed.isNotEmpty()) item { SectionLabel(tr(R.string.ui_completed)) }
             items(completed, key = { it.id }) { task ->
-                Row(Modifier.padding(horizontal = D.s4, vertical = D.s1).fillMaxWidth().clip(RoundedCornerShape(S.card)).styleBorder()
-                    .background(c.surface).combinedClickable(onClick = {
+                Row(Modifier.padding(horizontal = D.s4, vertical = D.s1).fillMaxWidth().styleSurface(c.surface,elevation = 2.dp).combinedClickable(onClick = {
                         if (selecting) toggle(task)
                         else if (task.resource.kind != ResourceKind.OTHER || (task.pdf && Build.VERSION.SDK_INT >= 30)) app.previewTask = task
                         else export = listOf(task)
@@ -170,7 +169,7 @@ private fun DownloadThumbnail(app: AppState, task: DownloadTask) {
         val bitmap = withContext(Dispatchers.IO) { runCatching { previewThumbnail(app.downloads.store, task) }.getOrNull() }
         image = bitmap?.asImageBitmap()
     }
-    Box(Modifier.size(D.tile).clip(RoundedCornerShape(S.card)).styleBorder().background(C.c.pill), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(D.tile).styleSurface(C.c.pill,outline = S.current.eink), contentAlignment = Alignment.Center) {
         if (image != null) Image(image!!, null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else Icon(resourceIcon(task.resource.kind), null, tint = C.c.textDim, modifier = Modifier.size(D.icon))
     }

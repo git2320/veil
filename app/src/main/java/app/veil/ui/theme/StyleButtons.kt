@@ -18,6 +18,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 
+@Composable private fun adaptedButtonColors(colors: ButtonColors): ButtonColors = when {
+    S.current.eink -> colors.copy(disabledContainerColor = C.c.bg,disabledContentColor = C.c.textDim)
+    S.current.material.glass -> colors.copy(disabledContainerColor = Color.Transparent)
+    else -> colors
+}
+
 @Composable private fun pressStyle(modifier: Modifier,source: MutableInteractionSource,shape: Shape,filled: Boolean): Modifier {
     val style = S.current
     val pressed by source.collectIsPressedAsState()
@@ -33,13 +39,22 @@ import androidx.compose.ui.unit.dp
     shape: Shape = ButtonDefaults.shape,colors: ButtonColors = ButtonDefaults.buttonColors(),
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,content: @Composable RowScope.() -> Unit) {
     val source = remember { MutableInteractionSource() }
-    Button(onClick,pressStyle(modifier,source,shape,true),enabled,shape,colors,interactionSource = source,contentPadding = contentPadding,content = content)
+    val actualShape = if (S.current.material.glass) RoundedCornerShape(50) else shape
+    val surface = if (!enabled && S.current.material.glass) modifier.styleSurface(shape = actualShape,outline = false) else modifier
+    Button(onClick,pressStyle(surface,source,actualShape,true),enabled,actualShape,adaptedButtonColors(colors),
+        border = if (!enabled && S.current.eink) BorderStroke(S.stroke,C.c.textDim) else null,
+        interactionSource = source,contentPadding = contentPadding,content = content)
 }
 @Composable fun VeilOutlinedButton(onClick: () -> Unit,modifier: Modifier = Modifier,enabled: Boolean = true,
     shape: Shape = ButtonDefaults.shape,colors: ButtonColors = ButtonDefaults.outlinedButtonColors(),
     content: @Composable RowScope.() -> Unit) {
     val source = remember { MutableInteractionSource() }
-    OutlinedButton(onClick,pressStyle(modifier,source,shape,false),enabled,shape,colors,interactionSource = source,content = content)
+    val glass = S.current.material.glass
+    val actualShape = if (glass) RoundedCornerShape(50) else shape
+    val surface = if (glass) modifier.styleSurface(shape = actualShape,outline = false) else modifier
+    OutlinedButton(onClick,pressStyle(surface,source,actualShape,false),enabled,actualShape,colors,
+        border = if (glass) BorderStroke(1.dp,C.c.accent.copy(alpha = .2f)) else ButtonDefaults.outlinedButtonBorder(enabled),
+        interactionSource = source,content = content)
 }
 @Composable fun VeilTextButton(onClick: () -> Unit,modifier: Modifier = Modifier,enabled: Boolean = true,
     shape: Shape = RoundedCornerShape(100.dp),colors: ButtonColors = ButtonDefaults.textButtonColors(),

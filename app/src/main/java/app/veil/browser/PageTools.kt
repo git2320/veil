@@ -71,7 +71,7 @@ class PageTools(private val context: Context,private val prefs: Prefs) {
         val labels = JSONObject().put("previous",tr(R.string.reader_previous)).put("next",tr(R.string.reader_next))
             .put("image",tr(R.string.reader_image))
             .put("closeImage",tr(R.string.reader_close_image)).put("minutes",trQuantity(R.plurals.reader_minutes,minutes,minutes))
-        send("config",JSONObject().put("dark",dark).put("eink",prefs.eink).put("edgePaging",prefs.eink && prefs.einkPaging == 2)
+        send("config",JSONObject().put("dark",dark).put("eink",prefs.eink).put("glass",prefs.interfaceStyle == 1 && !prefs.eink).put("edgePaging",prefs.eink && prefs.einkPaging == 2)
             .put("size",prefs.readerFontSize.coerceIn(0,6)).put("line",prefs.readerLineHeight.coerceIn(0,2))
             .put("width",prefs.readerWidth.coerceIn(0,2)).put("font",prefs.readerFont.coerceIn(0,2))
             .put("justify",prefs.readerJustify).put("palette",prefs.readerPalette.coerceIn(0,4))

@@ -24,11 +24,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.veil.browser.ResourceKind
+import app.veil.ui.theme.styleSurface
 import app.veil.ui.theme.C
 import app.veil.ui.theme.styleBorder
 import app.veil.ui.theme.S
 import app.veil.ui.theme.D
 import app.veil.ui.theme.T
+import app.veil.ui.theme.selectionTextColor
 import java.util.Locale
 
 fun resourceIcon(kind: ResourceKind): ImageVector = when (kind) {
@@ -40,7 +42,7 @@ fun resourceIcon(kind: ResourceKind): ImageVector = when (kind) {
 
 @Composable
 fun ResourceTile(kind: ResourceKind) {
-    Box(Modifier.size(40.dp).clip(RoundedCornerShape(S.card)).styleBorder().background(C.c.pill), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(40.dp).styleSurface(C.c.pill,outline = S.current.eink), contentAlignment = Alignment.Center) {
         Icon(resourceIcon(kind), null, tint = C.c.textDim, modifier = Modifier.size(D.icon))
     }
 }
@@ -53,11 +55,12 @@ internal fun DownloadFilter(label: String, selected: Boolean, onClick: () -> Uni
     LaunchedEffect(selected) { if (selected) visibility.bringIntoView() }
     Box(Modifier.heightIn(min = D.touch).bringIntoViewRequester(visibility).clip(CircleShape).semantics { this.selected = selected }
         .clickable(role = Role.Tab,onClick = onClick),contentAlignment = Alignment.Center) {
-        Box(Modifier.heightIn(min = D.s4*2).clip(CircleShape)
-            .background(if (selected) c.accent.copy(alpha = 0.12f) else c.pill)
+        Box(Modifier.heightIn(min = D.s4*2)
+            .styleSurface(if (selected) c.accent.copy(alpha = 0.12f) else c.pill,CircleShape,
+                selected = selected,outline = S.current.eink)
             .padding(horizontal = D.s3,vertical = D.s1),contentAlignment = Alignment.Center) {
             Text(label,style = if (selected) T.caption.copy(fontWeight = FontWeight.Medium) else T.caption,
-                color = if (selected) c.accent else c.text,maxLines = 1)
+                color = selectionTextColor(selected),maxLines = 1)
         }
     }
 }

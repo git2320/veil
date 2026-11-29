@@ -1,6 +1,6 @@
 # 外观与阅读模式
 
-[← 返回首页](../README.md) · [隐私与数据](PRIVACY.md)
+[← 返回首页](../README.md) · [隐私与数据](PRIVACY.md) · [界面适配](UI.md)
 
 ## 入口与组合
 

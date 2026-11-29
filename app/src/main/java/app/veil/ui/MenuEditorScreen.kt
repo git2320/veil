@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -199,10 +200,10 @@ private fun MenuEditorContent(app: AppState) {
         Text(title,style = T.caption,color = c.textDim,modifier = Modifier.padding(start = D.s4 * 2,end = D.s4,top = D.s6,bottom = D.s2))
     }
     @Composable fun card(page: Int, content: @Composable () -> Unit) {
-        Box(Modifier.zIndex(if (drag?.target?.page == page) 1f else 0f).padding(horizontal = D.s4).fillMaxWidth().styleBorder().background(c.surface,RoundedCornerShape(S.card))) { content() }
+        Box(Modifier.zIndex(if (drag?.target?.page == page) 1f else 0f).padding(horizontal = D.s4).fillMaxWidth().styleSurface(c.surface,elevation = 2.dp)) { content() }
     }
 
-    Box(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding().onGloballyPositioned { editorOrigin = it.positionInWindow() }) {
+    NativeStylePage { Box(Modifier.fillMaxSize().background(if (S.current.material.glass) Color.Transparent else c.bg).statusBarsPadding().navigationBarsPadding().onGloballyPositioned { editorOrigin = it.positionInWindow() }) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().height(D.bar).padding(horizontal = D.s1),verticalAlignment = Alignment.CenterVertically) {
                 IconBtn(Icons.AutoMirrored.Rounded.ArrowBack,tr(R.string.ui_back),onClick = { app.closeMenuEditor() })
@@ -223,7 +224,7 @@ private fun MenuEditorContent(app: AppState) {
                 card(-1) { MenuSlotGrid(layout.fixed,labels) { i,id -> cell(MenuSlot(-1,i),id) } }
                 Column(Modifier.fillMaxWidth().onGloballyPositioned { poolArea = Rect(it.positionInWindow(),it.size.toSize()) }) {
                     sectionTitle(tr(R.string.ui_available))
-                    Box(Modifier.padding(horizontal = D.s4).fillMaxWidth().clip(RoundedCornerShape(S.card)).styleBorder().background(c.surface).heightIn(min = D.touch)) {
+                    Box(Modifier.padding(horizontal = D.s4).fillMaxWidth().styleSurface(c.surface,elevation = 2.dp).heightIn(min = D.touch)) {
                         MenuSlotGrid(layout.available.map { it.id },labels) { _,id ->
                             if (id != null) {
                                 val item = actions[id]; val source = MenuSelection(id,null)
@@ -252,7 +253,7 @@ private fun MenuEditorContent(app: AppState) {
             Column(Modifier.offset { IntOffset(offset.x.roundToInt(),offset.y.roundToInt()) }.width(with(density) { d.home.width.toDp() })
                 .graphicsLayer { scaleX = scale; scaleY = scale }.clearAndSetSemantics { },horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(D.touch).graphicsLayer { shadowElevation = if (ink) 0f else 8.dp.toPx(); shape = CircleShape; clip = false }
-                    .background(c.pill,CircleShape),contentAlignment = Alignment.Center) {
+                    .styleSurface(c.pill,CircleShape,outline = false),contentAlignment = Alignment.Center) {
                     item?.let { Icon(it.icon,null,tint = when { it.danger -> c.danger; it.active -> c.accent; else -> c.text },modifier = Modifier.size(D.icon)) }
                 }
                 if (labels) Text(item?.label.orEmpty(),style = T.caption,color = c.text,maxLines = 1,overflow = TextOverflow.Ellipsis)
@@ -260,7 +261,7 @@ private fun MenuEditorContent(app: AppState) {
             }
         }
         SnackbarHost(snackbar,Modifier.align(Alignment.BottomCenter).padding(D.s4))
-    }
+    } }
 
     selected?.let { choice ->
         val id = choice.id; val slot = choice.slot

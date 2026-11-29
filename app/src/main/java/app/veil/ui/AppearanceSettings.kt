@@ -1,5 +1,7 @@
 package app.veil.ui
 
+import app.veil.ui.theme.VeilSlider as Slider
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,10 +34,11 @@ import app.veil.ui.theme.*
         FlowRow(Modifier.fillMaxWidth().selectableGroup(),horizontalArrangement = Arrangement.spacedBy(D.s2),verticalArrangement = Arrangement.spacedBy(D.s2)) {
             labels.forEachIndexed { index,label ->
                 val checked = index == selected
-                Box(Modifier.heightIn(min = D.touch).clipStyle().background(if (checked) c.accent else c.pill)
-                    .border(if (S.current.eink) S.stroke else 0.dp,if (S.current.eink) c.text else androidx.compose.ui.graphics.Color.Transparent,RoundedCornerShape(S.control))
+                Box(Modifier.heightIn(min = D.touch)
+                    .styleSurface(if (checked) c.accent else c.pill,RoundedCornerShape(S.control),selected = checked,outline = S.current.eink)
                     .selectable(checked,role = Role.RadioButton,onClick = { onSelect(index) }).padding(horizontal = D.s4,vertical = D.s3),contentAlignment = Alignment.Center) {
-                    Text(label,style = if (checked) T.bodyStrong else T.body,color = if (checked) c.onAccent else c.text)
+                    Text(label,style = if (checked) T.bodyStrong else T.body,
+                        color = if (S.current.material.glass) selectionTextColor(checked) else if (checked) c.onAccent else c.text)
                 }
             }
         }
@@ -51,7 +54,7 @@ import app.veil.ui.theme.*
             p.theme = it; app.applyAppearance()
         } else ValueRow(tr(R.string.ui_theme),listOf(tr(R.string.ui_follow_system),tr(R.string.ui_light),tr(R.string.ui_dark))[p.theme.coerceIn(0,2)],onClick = onClassicTheme)
         StyleChoices(tr(R.string.appearance_style),listOf(tr(R.string.appearance_classic),tr(R.string.appearance_glass)),p.interfaceStyle.coerceIn(0,1)) {
-            p.interfaceStyle = it
+            p.interfaceStyle = it; app.applyAppearance()
         }
         if (p.interfaceStyle == 1 && !p.eink) {
             Text(tr(R.string.appearance_glass_tint),style = T.body,color = C.c.text,modifier = Modifier.padding(horizontal = D.s4,vertical = D.s2))
