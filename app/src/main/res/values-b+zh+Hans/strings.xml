@@ -472,4 +472,6 @@
     <string name="ui_biometric_enabled">"已启用生物识别解锁"</string>
     <string name="ui_biometric_disabled">"已关闭生物识别解锁"</string>
     <string name="ui_biometric_failed">"生物识别验证失败"</string>
+    <string name="ui_picture_in_picture">"画中画"</string>
+    <string name="ui_background_audio">"后台音频播放"</string>
 </resources>

@@ -67,6 +67,7 @@ class AppState(context: Context) {
     var editing by mutableStateOf(false)
     var zoomOpen by mutableStateOf(false)
     var siteInfoOpen by mutableStateOf(false)
+    var inPip by mutableStateOf(false)
     fun toggleReaderTts(tab: Tab) {
         if (tts.speaking) {
             tts.stop()

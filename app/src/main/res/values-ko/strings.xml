@@ -472,4 +472,6 @@
     <string name="ui_biometric_enabled">"생체 인식 잠금 해제가 활성화됨"</string>
     <string name="ui_biometric_disabled">"생체 인식 잠금 해제가 비활성화됨"</string>
     <string name="ui_biometric_failed">"생체 인식 인증에 실패했습니다"</string>
+    <string name="ui_picture_in_picture">"화면 속 화면(PiP)"</string>
+    <string name="ui_background_audio">"백그라운드 오디오 재생"</string>
 </resources>

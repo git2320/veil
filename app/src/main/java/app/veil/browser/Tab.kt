@@ -32,6 +32,7 @@ class Tab(
     var desktop by mutableStateOf(false)
     var jsDisabled by mutableStateOf(false)
     var allowAudibleAutoplay by mutableStateOf(false)
+    var mediaPlaying by mutableStateOf(false)
     var identity by mutableStateOf(AgentChoice())
     val identityOverrides = mutableMapOf<String, AgentChoice>()
     val identityBridge = IdentityBridge { identity.json().put("host",BrowserIdentity.host(url)).put("vault",vault) }

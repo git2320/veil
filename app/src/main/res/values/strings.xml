@@ -479,4 +479,6 @@
     <string name="ui_biometric_enabled">"Biometric unlock enabled"</string>
     <string name="ui_biometric_disabled">"Biometric unlock disabled"</string>
     <string name="ui_biometric_failed">"Biometric verification failed"</string>
+    <string name="ui_picture_in_picture">"Picture-in-Picture"</string>
+    <string name="ui_background_audio">"Background audio playback"</string>
 </resources>

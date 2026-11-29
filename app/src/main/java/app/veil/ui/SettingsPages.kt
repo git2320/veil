@@ -72,6 +72,8 @@ fun SettingsScreen(app: AppState) {
                     SettingsPage.WEB -> Group {
                         ValueRow(tr(R.string.ui_user_agent),BrowserIdentity.global(p).label) { app.identitySettings = true }
                         ValueRow(tr(R.string.ui_page_translation),app.translations.targetLabel) { app.settingsPage = SettingsPage.TRANSLATION }
+                        SwitchRow(tr(R.string.ui_picture_in_picture),p.pipEnabled) { p.pipEnabled = it }
+                        SwitchRow(tr(R.string.ui_background_audio),p.backgroundAudio) { p.backgroundAudio = it }
                     }
                     SettingsPage.ADBLOCK -> Group {
                         SwitchRow(tr(R.string.ui_block_ads_and_trackers),p.adblock) { p.adblock = it; Engine.setAdblock(it) }

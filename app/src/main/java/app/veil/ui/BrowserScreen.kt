@@ -172,7 +172,7 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
                     }
                 }
             }
-            if (!floating && !b.fullscreen && !(imeVisible && pageOwnsIme)) {
+            if (!floating && !b.fullscreen && !app.inPip && !(imeVisible && pageOwnsIme)) {
                 Column(Modifier.background(c.surface).navigationBarsPadding()) {
                     if (app.tts.speaking && tab?.reader?.active == true) TtsBar(app)
                     if (app.finding && !showHome) FindBar(app)
@@ -183,7 +183,7 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
             }
         }
 
-        if (floating && !b.fullscreen && !(imeVisible && pageOwnsIme)) {
+        if (floating && !b.fullscreen && !app.inPip && !(imeVisible && pageOwnsIme)) {
             Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(D.s4)) {
                 if (collapsed && tab != null) {
                     GlassSurface(Modifier.width(chromeWidth).heightIn(min = D.touch).semantics { contentDescription = tr(R.string.chrome_expand) }.clickable { tab.reader.expandChrome() },web = true,shape = RoundedCornerShape(100.dp)) {

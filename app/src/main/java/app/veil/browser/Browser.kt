@@ -408,6 +408,18 @@ class Browser(private val context: Context, val prefs: Prefs) {
         s.promptDelegate = Prompts(this, tab)
         s.permissionDelegate = Permissions(this, tab)
         s.mediaSessionDelegate = object : MediaSession.Delegate {
+            override fun onPlay(session: GeckoSession, mediaSession: MediaSession) {
+                tab.mediaPlaying = true
+            }
+            override fun onPause(session: GeckoSession, mediaSession: MediaSession) {
+                tab.mediaPlaying = false
+            }
+            override fun onStop(session: GeckoSession, mediaSession: MediaSession) {
+                tab.mediaPlaying = false
+            }
+            override fun onDeactivated(session: GeckoSession, mediaSession: MediaSession) {
+                tab.mediaPlaying = false
+            }
             override fun onFullscreen(
                 session: GeckoSession,
                 mediaSession: MediaSession,

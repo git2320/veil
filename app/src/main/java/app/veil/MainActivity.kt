@@ -275,14 +275,32 @@ class BrowserActivity : ComponentActivity(), Host {
         }
     }
 
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT >= 26 && app.prefs.pipEnabled && !app.prefs.autoClear &&
+            (app.browser.fullscreen || app.browser.current?.mediaPlaying == true)
+        ) {
+            runCatching { enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().build()) }
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        app.inPip = isInPictureInPictureMode
+    }
+
     override fun onStart() {
         super.onStart()
         handler.removeCallbacks(autoClear)
+        app.browser.current?.session?.setActive(true)
     }
 
     override fun onStop() {
         super.onStop()
         if (isChangingConfigurations) return
+        if (!app.prefs.backgroundAudio && !isInPictureInPictureMode) {
+            app.browser.current?.session?.setActive(false)
+        }
         // Leaving the app locks the private space and closes its tabs.
         app.lockVault()
         if (!isFinishing && app.prefs.autoClear && app.scan?.pickingPhoto != true && !app.pickingExportFolder && !app.pickingAppIcon && exportTickets.isEmpty()) {
