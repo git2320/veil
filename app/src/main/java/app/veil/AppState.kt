@@ -63,6 +63,8 @@ class AppState(context: Context) {
     private val captureLock = kotlinx.coroutines.sync.Mutex()
 
     var editing by mutableStateOf(false)
+    var zoomOpen by mutableStateOf(false)
+    var finding by mutableStateOf(false)
     var finding by mutableStateOf(false)
     var findQuery by mutableStateOf("")
     var findCurrent by mutableIntStateOf(0)
@@ -345,6 +347,7 @@ class AppState(context: Context) {
         downloads.wipe()
         closeScan()
         closeFind()
+        zoomOpen = false
         editing = false
         tabsOpen = false
         menuOpen = false

@@ -456,4 +456,6 @@
     <string name="ui_find_in_page">"Поиск на странице"</string>
     <string name="ui_find_previous">"Предыдущее совпадение"</string>
     <string name="ui_find_next">"Следующее совпадение"</string>
+    <string name="ui_page_zoom">"Масштаб страницы"</string>
+    <string name="ui_set_as_default">"Сделать по умолчанию"</string>
 </resources>

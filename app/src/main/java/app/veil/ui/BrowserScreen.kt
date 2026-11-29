@@ -170,6 +170,7 @@ fun BrowserScreen(app: AppState, onExit: () -> Unit) {
         if (app.identitySettings || app.identityTab != null) IdentitySheet(app, app.identityTab)
         if (app.menuEditorOpen) MenuEditorScreen(app)
         if (app.readerSettingsOpen) ReaderSettings(app)
+        if (app.zoomOpen && tab != null) ZoomSheet(app, tab)
         app.translations.tab?.takeIf { it in b.tabs }?.let { TranslationPanel(app,it) }
         b.requests.firstOrNull()?.let { RequestDialog(app, it) }
         if (!app.shield && !app.editing && !app.settingsOpen && !app.menuOpen && !app.tabsOpen &&
@@ -268,6 +269,36 @@ private fun ProgressLine(tab: Tab?) {
             )
         } else {
             Box(Modifier.fillMaxWidth().height(D.hairline).background(c.line))
+        }
+    }
+}
+
+@Composable
+private fun ZoomSheet(app: AppState, tab: Tab) {
+    val c = C.c
+    val z = tab.reader.zoomPercent
+    VeilSheet({ app.zoomOpen = false }) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = D.s4, vertical = D.s3), verticalArrangement = Arrangement.spacedBy(D.s3)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr(R.string.ui_page_zoom), style = T.title, color = c.text, modifier = Modifier.weight(1f))
+                Text("$z%", style = T.bodyStrong, color = c.accent)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(D.s2), verticalAlignment = Alignment.CenterVertically) {
+                VeilTextButton(onClick = { tab.reader.setZoom(z - 10) }, enabled = z > 50, modifier = Modifier.weight(1f).heightIn(min = D.touch)) {
+                    Text("-10%", style = T.bodyStrong)
+                }
+                VeilTextButton(onClick = { tab.reader.setZoom(100) }, enabled = z != 100, modifier = Modifier.weight(1f).heightIn(min = D.touch)) {
+                    Text("100%", style = T.bodyStrong)
+                }
+                VeilTextButton(onClick = { tab.reader.setZoom(z + 10) }, enabled = z < 200, modifier = Modifier.weight(1f).heightIn(min = D.touch)) {
+                    Text("+10%", style = T.bodyStrong)
+                }
+            }
+            ListRow(tr(R.string.ui_set_as_default), onClick = {
+                app.prefs.pageZoom = z
+                app.zoomOpen = false
+                app.browser.host?.toast(tr(R.string.ui_saved))
+            })
         }
     }
 }

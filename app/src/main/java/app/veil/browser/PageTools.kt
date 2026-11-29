@@ -18,6 +18,7 @@ class PageTools(private val context: Context,private val prefs: Prefs) {
     var site by mutableStateOf(""); private set
     var collapsed by mutableStateOf(false); private set
     var scrollY by mutableFloatStateOf(0f); private set
+    var zoomPercent by mutableIntStateOf(prefs.pageZoom.coerceIn(50,200)); private set
     var onPageTurn: (() -> Unit)? = null
     var onError: (() -> Unit)? = null
     private var port: WebExtension.Port? = null
@@ -64,6 +65,7 @@ class PageTools(private val context: Context,private val prefs: Prefs) {
     fun exit() { if (active) send("exit") }
     fun back() { send(if (imageOpen) "closeImage" else "exit") }
     fun expandChrome() { collapsed = false }
+    fun setZoom(percent: Int) { zoomPercent = percent.coerceIn(50,200); configure() }
     fun page(direction: Int): Boolean = if (port == null) false else { send("page",JSONObject().put("direction",direction.coerceIn(-1,1))); true }
     private fun send(type: String,value: JSONObject = JSONObject()) { port?.let { runCatching { it.postMessage(value.put("type",type)) } } }
     fun configure() {
@@ -76,6 +78,7 @@ class PageTools(private val context: Context,private val prefs: Prefs) {
             .put("width",prefs.readerWidth.coerceIn(0,2)).put("font",prefs.readerFont.coerceIn(0,2))
             .put("justify",prefs.readerJustify).put("palette",prefs.readerPalette.coerceIn(0,4))
             .put("images",prefs.readerImages).put("paging",if (prefs.readerPaging < 0) prefs.eink else prefs.readerPaging == 1)
+            .put("zoom",zoomPercent)
             .put("labels",labels))
     }
     fun close() { val old = port; port = null; runCatching { old?.disconnect() }; reset() }

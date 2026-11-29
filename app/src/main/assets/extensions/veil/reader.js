@@ -245,7 +245,10 @@
   }
   function onMessage(message) {
     switch (message.type) {
-      case "config": config = message; retries = 0; apply(); break;
+      case "config":
+        config = message; retries = 0;
+        if (document.documentElement) document.documentElement.style.zoom = (config.zoom && config.zoom !== 100) ? String(config.zoom / 100) : "";
+        apply(); break;
       case "enter": enter(); break;
       case "exit": exit(); break;
       case "closeImage": closeImage(); break;

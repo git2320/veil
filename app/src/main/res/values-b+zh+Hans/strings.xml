@@ -456,4 +456,6 @@
     <string name="ui_find_in_page">"页内查找"</string>
     <string name="ui_find_previous">"上一个匹配项"</string>
     <string name="ui_find_next">"下一个匹配项"</string>
+    <string name="ui_page_zoom">"页面缩放"</string>
+    <string name="ui_set_as_default">"设为默认"</string>
 </resources>

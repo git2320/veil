@@ -456,4 +456,6 @@
     <string name="ui_find_in_page">"페이지에서 찾기"</string>
     <string name="ui_find_previous">"이전 일치"</string>
     <string name="ui_find_next">"다음 일치"</string>
+    <string name="ui_page_zoom">"페이지 확대/축소"</string>
+    <string name="ui_set_as_default">"기본값으로 설정"</string>
 </resources>

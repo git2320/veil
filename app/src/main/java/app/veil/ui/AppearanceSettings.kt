@@ -48,6 +48,7 @@ import app.veil.ui.theme.*
 
 @Composable fun AppearanceSettings(app: AppState,onLanguage: () -> Unit,onClassicTheme: () -> Unit) {
     val p = app.prefs
+    var zoomPicker by remember { mutableStateOf(false) }
     Group {
         ValueRow(tr(R.string.ui_app_language),AppLanguage.current.label,onClick = onLanguage)
         if (S.current.material.glass) StyleChoices(tr(R.string.ui_theme),listOf(tr(R.string.ui_follow_system),tr(R.string.ui_light),tr(R.string.ui_dark)),p.theme) {
@@ -67,6 +68,17 @@ import app.veil.ui.theme.*
         }
         SwitchRow(tr(R.string.eink_mode),p.eink) { p.eink = it; p.einkPromptSeen = true; app.applyAppearance() }
         if (p.eink) ValueRow(tr(R.string.eink_settings),"") { app.settingsPage = SettingsPage.EINK }
+    }
+    Group {
+        ValueRow(tr(R.string.ui_page_zoom),"${p.pageZoom}%") { zoomPicker = true }
+    }
+    if (zoomPicker) {
+        val levels = listOf(75, 85, 100, 115, 125, 150, 175, 200)
+        PickDialog(tr(R.string.ui_page_zoom), levels.map { "$it%" }, levels.indexOf(p.pageZoom).coerceAtLeast(2), { zoomPicker = false }) { idx ->
+            val z = levels[idx]
+            p.pageZoom = z
+            app.browser.tabs.forEach { it.reader.setZoom(z) }
+        }
     }
     Group {
         SwitchRow(tr(R.string.ui_show_menu_labels),p.menuLabels) { p.menuLabels = it }
